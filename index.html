@@ -1,0 +1,2671 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#100c17" />
+  <title>Turnspire Studio — Combate e Fichas Criativas</title>
+  <!-- player:stylesheet -->
+  <style>
+    :root {
+      --bg: #09070d;
+      --bg-2: #120d18;
+      --panel: rgba(25, 18, 33, 0.88);
+      --panel-strong: #1c1425;
+      --panel-soft: rgba(255,255,255,0.035);
+      --line: rgba(255,255,255,0.09);
+      --text: #f7f2ff;
+      --muted: #a99eb6;
+      --gold: #f1bd62;
+      --gold-2: #ffd996;
+      --violet: #9a6cff;
+      --green: #6fe2a5;
+      --red: #ff7084;
+      --blue: #71b9ff;
+      --shadow: 0 22px 80px rgba(0, 0, 0, 0.48);
+      --radius-xl: 28px;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at 15% 15%, rgba(154,108,255,.16), transparent 32%),
+        radial-gradient(circle at 88% 10%, rgba(241,189,98,.11), transparent 28%),
+        linear-gradient(145deg, var(--bg), var(--bg-2));
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .2;
+      background-image:
+        linear-gradient(rgba(255,255,255,.015) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.015) 1px, transparent 1px);
+      background-size: 34px 34px;
+      mask-image: radial-gradient(circle at center, black 20%, transparent 85%);
+    }
+
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+
+    .app-shell {
+      width: min(1520px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 36px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .topbar {
+      display: flex;
+      gap: 16px;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding: 8px 2px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand-mark {
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      border-radius: 16px;
+      color: #241528;
+      background: linear-gradient(145deg, var(--gold-2), var(--gold));
+      box-shadow: 0 10px 30px rgba(241, 189, 98, .2);
+      font-weight: 1000;
+      font-size: 23px;
+      transform: rotate(-4deg);
+    }
+
+    .brand h1 { margin: 0; font-size: clamp(21px, 2vw, 30px); letter-spacing: -.04em; }
+    .brand p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
+
+    .top-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .btn {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: rgba(255,255,255,.04);
+      min-height: 42px;
+      padding: 0 15px;
+      border-radius: 13px;
+      transition: .18s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 750;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: rgba(255,255,255,.17); background: rgba(255,255,255,.07); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn:active { transform: translateY(0); }
+    .btn.primary { color: #211527; border-color: transparent; background: linear-gradient(135deg, var(--gold-2), var(--gold)); }
+    .btn.violet { border-color: rgba(154,108,255,.45); background: rgba(154,108,255,.14); }
+    .btn.danger { border-color: rgba(255,112,132,.35); color: #ffc4cd; background: rgba(255,112,132,.08); }
+    .btn.small { min-height: 35px; padding: 0 11px; border-radius: 10px; font-size: 13px; }
+    .btn.icon { width: 42px; padding: 0; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(250px, 340px) minmax(320px, 1fr) minmax(260px, 390px) minmax(220px, 320px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: linear-gradient(180deg, rgba(30,22,39,.91), rgba(18,13,24,.91));
+      border: 1px solid var(--line);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 20px 20px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title h2 { margin: 0; font-size: 16px; letter-spacing: -.02em; }
+    .panel-title p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+
+    .form-panel { min-height: 716px; }
+    .form-body { padding: 18px; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; color: #d8cedf; font-size: 12px; font-weight: 750; margin: 0 0 7px 2px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .control {
+      width: 100%;
+      height: 44px;
+      padding: 0 13px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      outline: none;
+      color: var(--text);
+      background: rgba(255,255,255,.045);
+      transition: .18s ease;
+    }
+
+    .control:focus { border-color: rgba(154,108,255,.68); box-shadow: 0 0 0 4px rgba(154,108,255,.11); }
+    .control::placeholder { color: #746a7d; }
+    select.control option { background: #1d1425; }
+
+    .token-picker {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 12px;
+      align-items: center;
+      border: 1px dashed rgba(255,255,255,.13);
+      border-radius: 17px;
+      padding: 12px;
+      background: var(--panel-soft);
+    }
+
+    .token-preview {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(154,108,255,.28), rgba(241,189,98,.18));
+      border: 2px solid rgba(255,255,255,.13);
+      color: var(--gold-2);
+      font-weight: 900;
+      font-size: 24px;
+      position: relative;
+    }
+
+    .token-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .file-input { display: none; }
+    .token-help { color: var(--muted); font-size: 11px; line-height: 1.45; margin-top: 6px; }
+
+    .quick-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 8px 0 15px;
+    }
+
+    .preset {
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.035);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 800;
+    }
+    .preset:hover { color: var(--text); border-color: rgba(255,255,255,.18); }
+
+    .full { width: 100%; }
+
+    .legend-box {
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(241,189,98,.13);
+      background: rgba(241,189,98,.055);
+    }
+    .legend-box strong { display: block; font-size: 12px; color: var(--gold-2); }
+    .legend-box p { margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+    .stage-panel {
+      min-height: 716px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto 1fr auto;
+      position: relative;
+      container-type: inline-size;
+    }
+
+    .stage-header { padding: 20px; border-bottom: 1px solid var(--line); }
+    .stage-header-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .stage-title h2 { margin: 0; font-size: 18px; }
+    .stage-title p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+
+    .round-badge {
+      min-width: 95px;
+      text-align: center;
+      padding: 10px 12px;
+      border-radius: 15px;
+      border: 1px solid rgba(241,189,98,.23);
+      background: rgba(241,189,98,.08);
+    }
+    .round-badge span { display: block; color: var(--muted); text-transform: uppercase; font-size: 9px; letter-spacing: .17em; font-weight: 900; }
+    .round-badge strong { font-size: 23px; color: var(--gold-2); }
+
+    .active-stage {
+      display: grid;
+      place-items: center;
+      padding: 28px;
+      min-height: 450px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .active-stage::before {
+      content: "";
+      position: absolute;
+      width: 420px;
+      height: 420px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.045);
+      box-shadow: inset 0 0 80px rgba(154,108,255,.08);
+    }
+
+    .active-stage::after {
+      content: "";
+      position: absolute;
+      width: 290px;
+      height: 290px;
+      border-radius: 50%;
+      border: 1px dashed rgba(241,189,98,.1);
+      animation: spin 45s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty-state { position: relative; z-index: 2; text-align: center; max-width: 440px; }
+    .empty-rune {
+      width: 94px;
+      height: 94px;
+      margin: 0 auto 18px;
+      display: grid;
+      place-items: center;
+      border-radius: 28px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.035);
+      font-size: 38px;
+      transform: rotate(-3deg);
+    }
+    .empty-state h3 { margin: 0; font-size: 24px; }
+    .empty-state p { color: var(--muted); line-height: 1.6; font-size: 13px; }
+
+    .active-card {
+      position: relative;
+      z-index: 3;
+      text-align: center;
+      width: min(520px, 100%);
+      animation: reveal .28s ease;
+    }
+    @keyframes reveal { from { opacity: 0; transform: translateY(9px) scale(.98); } }
+
+    .active-stage.turn-shift::before {
+      animation: stagePulse .62s ease;
+    }
+
+    .active-card.turn-shift {
+      animation: turnArrival .52s cubic-bezier(.22, 1, .36, 1);
+    }
+
+    .turn-item.turn-flash {
+      animation: turnFlash .58s ease;
+    }
+
+    @keyframes stagePulse {
+      0% { transform: scale(.88); opacity: .16; }
+      55% { transform: scale(1.06); opacity: .5; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes turnArrival {
+      0% { opacity: 0; transform: translateY(16px) scale(.94); filter: blur(8px); }
+      55% { opacity: 1; transform: translateY(-3px) scale(1.02); filter: blur(0); }
+      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+    }
+
+    @keyframes turnFlash {
+      0% { transform: translateX(12px) scale(.97); box-shadow: 0 0 0 rgba(241,189,98,0); }
+      40% { transform: translateX(-2px) scale(1.01); box-shadow: 0 0 0 10px rgba(241,189,98,.08); }
+      100% { transform: translateX(0) scale(1); box-shadow: 0 14px 30px rgba(0,0,0,.22); }
+    }
+
+    .active-kicker {
+      color: var(--gold-2);
+      text-transform: uppercase;
+      letter-spacing: .14em;
+      font-size: 13px;
+      font-weight: 950;
+      margin-bottom: 15px;
+    }
+
+    .active-token-wrap { position: relative; width: 170px; height: 170px; margin: 0 auto 20px; }
+    .active-token-wrap::before,
+    .active-token-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+      border-radius: 50%;
+      border: 1px solid rgba(241,189,98,.25);
+    }
+    .active-token-wrap::after { inset: -18px; border-style: dashed; opacity: .5; animation: spin 25s linear infinite reverse; }
+    .active-token {
+      width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, #5c3ba1, #2b1c3d);
+      border: 4px solid rgba(255,255,255,.13);
+      box-shadow: 0 24px 60px rgba(0,0,0,.48);
+      font-size: 54px; font-weight: 1000; color: white;
+    }
+    .active-token img { width: 100%; height: 100%; object-fit: cover; }
+    .active-name { margin: 0; font-size: clamp(30px, 5vw, 48px); letter-spacing: -.05em; line-height: 1; }
+    .active-meta { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 13px; }
+    .meta-pill { padding: 7px 10px; border: 1px solid var(--line); background: rgba(255,255,255,.04); border-radius: 999px; color: var(--muted); font-size: 11px; font-weight: 800; }
+    .meta-pill b { color: var(--text); }
+    .meta-pill.type-player { color: #c7e1ff; border-color: rgba(113,185,255,.25); background: rgba(113,185,255,.08); }
+    .meta-pill.type-enemy { color: #ffc6cf; border-color: rgba(255,112,132,.25); background: rgba(255,112,132,.08); }
+    .meta-pill.type-npc { color: #bdffd9; border-color: rgba(111,226,165,.25); background: rgba(111,226,165,.08); }
+    .active-vitals {
+      width: min(420px, 100%);
+      margin: 16px auto 0;
+      padding: 14px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.045);
+      text-align: left;
+    }
+    .hp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .hp-values {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    .hp-inline-input {
+      width: 72px;
+      height: 36px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      background: rgba(0,0,0,.18);
+      color: var(--text);
+      text-align: center;
+      font-weight: 900;
+    }
+    .hp-meter {
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255,255,255,.08);
+      border: 1px solid rgba(255,255,255,.08);
+    }
+    .hp-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #ff7084, #f1bd62, #6fe2a5);
+      transition: width .2s ease;
+    }
+    .hp-caption {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      text-align: center;
+    }
+    .effects-wrap { width: min(430px, 100%); margin: 14px auto 0; }
+    .effects-label {
+      margin: 0 0 8px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .effect-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+    .effect-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 28px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--chip-color, var(--violet)) 55%, white 18%);
+      background: color-mix(in srgb, var(--chip-color, var(--violet)) 18%, transparent);
+      color: color-mix(in srgb, var(--chip-color, var(--gold-2)) 38%, white 62%);
+      font-size: 11px;
+      font-weight: 850;
+    }
+    .effect-chip.small { min-height: 22px; padding: 0 8px; font-size: 9px; justify-content: flex-start; }
+    .effect-chip button {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 18px;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(0,0,0,.22);
+      color: inherit;
+      font-weight: 900;
+    }
+
+    .notes-line { color: var(--muted); margin: 18px auto 0; font-size: 12px; max-width: 390px; line-height: 1.5; }
+
+    .stage-controls {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr 1fr;
+      gap: 10px;
+      padding: 18px 20px 20px;
+      border-top: 1px solid var(--line);
+      background: rgba(0,0,0,.12);
+    }
+
+    .stage-controls .btn { min-height: 50px; }
+
+    @container (max-width: 380px) {
+      .stage-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stage-controls .primary { grid-column: 1 / -1; grid-row: 1; }
+    }
+
+    .timeline-panel { min-height: 716px; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    .timeline-tools {
+      display: grid;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .timeline-progress { display: grid; gap: 8px; }
+    .timeline-progress[hidden], .timeline-next-round[hidden] { display: none; }
+    .timeline-progress-head { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
+    .timeline-progress-head strong { color: var(--gold-2); font-variant-numeric: tabular-nums; }
+    .timeline-track { position: relative; height: 6px; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.07); }
+    .timeline-track::before, .timeline-track::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      transition: width .24s ease, left .24s ease;
+    }
+    .timeline-track::before { left: 0; width: var(--finished-width, 0%); background: rgba(154,108,255,.62); }
+    .timeline-track::after { left: var(--finished-width, 0%); width: var(--current-width, 0%); background: var(--gold); }
+    .timeline-next-round { margin: 0; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+
+    .timeline {
+      position: relative;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      padding: 16px 14px 20px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.14) transparent;
+    }
+    .timeline-queue { position: relative; display: grid; gap: 9px; padding-left: 31px; }
+    .timeline-queue::before {
+      content: "";
+      position: absolute;
+      left: 12px;
+      top: 19px;
+      bottom: 22px;
+      width: 1px;
+      background: linear-gradient(rgba(154,108,255,.65), rgba(255,255,255,.08));
+    }
+    .timeline-empty { padding: 36px 14px; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    .turn-item {
+      --turn-tint: transparent;
+      position: relative;
+      display: grid;
+      grid-template-columns: 42px minmax(0, 1fr) 45px;
+      gap: 8px 10px;
+      align-items: start;
+      padding: 10px;
+      border-radius: 15px;
+      border: 1px solid var(--line);
+      background: linear-gradient(110deg, var(--turn-tint), transparent 86%), #201729;
+      transition: border-color .2s ease, box-shadow .2s ease;
+      cursor: pointer;
+    }
+    .turn-item:is([data-health="bloodied"], [data-health="dying"], [data-health="stable"]) {
+      --turn-tint: color-mix(in srgb, var(--health-color) 15%, transparent);
+      border-left-color: var(--health-color);
+    }
+    .turn-item:hover, .turn-item:focus-within { border-color: rgba(217,196,249,.42); }
+    .turn-item.up-next { border-style: dashed; border-color: rgba(180,146,249,.43); }
+    .turn-item.active {
+      border-color: rgba(241,189,98,.75);
+      background: linear-gradient(110deg, rgba(241,189,98,.12), var(--turn-tint)), #251a30;
+      box-shadow: 0 8px 22px rgba(0,0,0,.24), inset 0 1px rgba(255,220,155,.13);
+    }
+    .turn-item.finished { background-color: #191320; }
+    .turn-position {
+      position: absolute;
+      top: 13px;
+      left: -32px;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: #1d1526;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 850;
+      font-variant-numeric: tabular-nums;
+    }
+    .turn-item.active .turn-position { background: var(--gold); border-color: var(--gold-2); color: #2b1b2d; }
+    .turn-item.up-next .turn-position { border-color: rgba(180,146,249,.55); color: #d6c1ff; }
+
+    .turn-token {
+      width: 42px; height: 42px; border-radius: 13px; overflow: hidden; display: grid; place-items: center;
+      background: linear-gradient(145deg, #473259, #2b2039);
+      border: 1px solid rgba(255,255,255,.17); font-weight: 950; color: white;
+    }
+    .turn-token img { width: 100%; height: 100%; object-fit: cover; }
+    .turn-item.active .turn-token { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(241,189,98,.14); }
+    .turn-item:is([data-health="bloodied"], [data-health="dying"]) .turn-token { border-color: var(--health-color); }
+
+    .turn-info { min-width: 0; }
+    .turn-phase { display: block; margin-bottom: 3px; color: var(--muted); font-size: 9px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+    .turn-item.active .turn-phase { color: var(--gold-2); }
+    .turn-item.up-next .turn-phase { color: #d6c1ff; }
+    .turn-name {
+      display: block; max-width: 100%; padding: 0; border: 0; background: none; color: var(--text);
+      font-size: 15px; font-weight: 850; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .turn-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+    .turn-sub { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--muted); font-size: 10px; flex-wrap: wrap; overflow-wrap: anywhere; }
+    .turn-hp { color: #ffd9a0; }
+    .turn-effects { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .turn-health-picker { grid-area: 2 / 2 / 3 / -1; min-width: 0; padding-right: 33px; }
+    .turn-health-picker summary { cursor: pointer; list-style: none; }
+    .turn-health-picker summary::-webkit-details-marker { display: none; }
+    .turn-health-picker summary::after { content: ''; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1px 1px 0; transform: rotate(45deg) translateY(-2px); }
+    .turn-health-picker[open] summary::after { transform: rotate(225deg) translate(-1px, -1px); }
+    .turn-health-picker .health-status-buttons { margin: 7px 0 0; }
+    .type-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+    .type-dot.player { background: var(--blue); }
+    .type-dot.enemy { background: var(--red); }
+
+    .initiative-box {
+      grid-area: 1 / 3;
+      width: 45px;
+      text-align: center;
+      padding: 5px 2px;
+      border-radius: 10px;
+      background: rgba(0,0,0,.18);
+      border: 1px solid var(--line);
+    }
+    .initiative-box span { display: block; color: var(--muted); font-size: 8px; text-transform: uppercase; letter-spacing: .08em; }
+    .initiative-box b { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .turn-item.active .initiative-box b { color: var(--gold-2); }
+
+    .mini-action {
+      width: 27px; height: 25px; border-radius: 7px; border: 1px solid var(--line); color: var(--muted); background: rgba(0,0,0,.13);
+      grid-area: 2 / 3; justify-self: end; align-self: start; z-index: 1;
+    }
+    .mini-action:hover { color: white; }
+
+    .timeline-footer {
+      padding: 14px 16px 16px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      gap: 8px;
+    }
+    .timeline-footer .btn { flex: 1; }
+
+    .target-panel {
+      min-height: 716px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .target-body {
+      padding: 18px;
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+    .target-empty {
+      padding: 28px 18px;
+      border: 1px dashed rgba(255,255,255,.12);
+      border-radius: 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.6;
+      background: rgba(255,255,255,.025);
+    }
+    .target-hero {
+      display: grid;
+      justify-items: center;
+      gap: 12px;
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+    }
+    .target-token {
+      width: 112px;
+      height: 112px;
+      border-radius: 28px;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(154,108,255,.28), rgba(241,189,98,.18));
+      border: 2px solid rgba(255,255,255,.12);
+      color: var(--gold-2);
+      font-size: 34px;
+      font-weight: 1000;
+    }
+    .target-token img { width: 100%; height: 100%; object-fit: cover; }
+    .target-name { margin: 0; text-align: center; font-size: 24px; letter-spacing: -.04em; }
+    .target-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+    .target-card {
+      padding: 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+    }
+    .target-card h3 {
+      margin: 0 0 10px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .target-hp-value {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .target-hp-value strong {
+      font-size: 28px;
+      letter-spacing: -.04em;
+    }
+    .target-hp-value span {
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .target-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .target-stat {
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(0,0,0,.16);
+      border: 1px solid rgba(255,255,255,.06);
+      text-align: center;
+    }
+    .target-stat span {
+      display: block;
+      font-size: 9px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 4px;
+    }
+    .target-stat strong { font-size: 18px; }
+    .target-effects {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .target-effects .effect-chip {
+      min-height: 34px;
+      padding: 0 14px;
+      font-size: 12px;
+      font-weight: 900;
+    }
+    .condition-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 12px; }
+    .condition-buttons .btn { min-height: 30px; padding: 0 8px; font-size: 11px; }
+    .condition-buttons .btn[aria-pressed="true"] {
+      color: var(--gold-2);
+      border-color: var(--gold);
+      background: rgba(241,189,98,.13);
+    }
+    .target-custom-effect { margin-top: 12px; }
+    .target-custom-effect summary { cursor: pointer; color: var(--text); font-size: 12px; font-weight: 800; }
+    .target-custom-effect form { display: grid; gap: 8px; margin-top: 10px; }
+    .target-custom-effect label { color: var(--muted); font-size: 11px; }
+    .target-effect-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .target-effect-actions input { width: 38px; height: 35px; padding: 4px; }
+    @media (min-width: 1161px) {
+      .target-panel { contain: size; grid-template-rows: auto minmax(0, 1fr); }
+      .timeline-panel { contain: size; }
+      .target-body { overflow-y: auto; scrollbar-width: thin; }
+    }
+    .target-notes {
+      margin: 0;
+      color: var(--text);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    [data-health="healthy"] { --health-color: #98dfb4; }
+    [data-health="bloodied"] { --health-color: #ff91a1; }
+    [data-health="dying"] { --health-color: #ff697f; }
+    [data-health="stable"] { --health-color: #a8ceff; }
+    [data-health="auto"] { --health-color: var(--gold-2); }
+    .health-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border: 1px solid color-mix(in srgb, var(--health-color, var(--muted)) 50%, transparent);
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--health-color, var(--muted)) 13%, transparent);
+      color: var(--health-color, var(--muted));
+      font-size: 10px;
+      font-weight: 850;
+    }
+    .health-badge::before { content: ''; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: currentColor; }
+    .health-badge[data-health="bloodied"]::before { border-radius: 60% 0 60% 60%; transform: rotate(-45deg); }
+    .health-badge[data-health="dying"]::before { border-radius: 0; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+    .health-badge[data-health="stable"]::before { border-radius: 2px; height: 3px; }
+    .turn-item.active[data-health="dying"] .health-badge::before { animation: health-alert 1.9s ease-in-out infinite; }
+    @keyframes health-alert { 50% { opacity: .55; transform: scale(.8); } }
+    .health-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 7px; }
+    .health-heading h3 { margin: 0; }
+    .health-status-buttons { margin: 10px 0 12px; }
+    .health-status-buttons .btn[aria-pressed="true"] {
+      color: var(--health-color, var(--gold-2));
+      border-color: var(--health-color, var(--gold));
+      background: color-mix(in srgb, var(--health-color, var(--gold)) 13%, transparent);
+    }
+    .health-vitals:is([data-health="bloodied"], [data-health="dying"]) {
+      border-color: color-mix(in srgb, var(--health-color) 62%, transparent);
+      background: color-mix(in srgb, var(--health-color) 10%, transparent);
+    }
+    :is([data-health="bloodied"], [data-health="dying"]) .hp-meter { border-color: rgba(255,112,132,.25); background: rgba(255,112,132,.1); }
+    :is([data-health="bloodied"], [data-health="dying"]) .hp-fill { background: linear-gradient(90deg, #c62446, var(--red)); }
+    :is([data-health="bloodied"], [data-health="dying"]) :is([data-active-hp="hp"], .target-hp-value strong, .turn-hp) { color: #ffc4cd; }
+    .active-vitals .health-badge { display: flex; width: max-content; max-width: 100%; margin: 9px auto 0; }
+    :is(.active-card, .target-hero):is([data-health="bloodied"], [data-health="dying"], [data-health="stable"]) :is(.active-token, .target-token) {
+      border-color: color-mix(in srgb, var(--health-color) 75%, transparent);
+      background: radial-gradient(circle at 36% 24%, color-mix(in srgb, var(--health-color) 27%, #301b41), #211627 75%);
+      box-shadow: 0 0 30px color-mix(in srgb, var(--health-color) 22%, transparent);
+    }
+    .active-card:is([data-health="bloodied"], [data-health="dying"], [data-health="stable"]) .active-token-wrap::before {
+      border-color: color-mix(in srgb, var(--health-color) 56%, transparent);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .timeline { scroll-behavior: auto; }
+      .timeline-track::before, .timeline-track::after { transition: none; }
+      .turn-item.turn-flash, .active-card.turn-shift, .active-stage::after, .active-stage.turn-shift::before,
+      .active-token-wrap::after, .turn-item.active[data-health="dying"] .health-badge::before { animation: none; }
+    }
+
+    .keyboard-hints {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 14px;
+      color: #746b7d;
+      font-size: 10px;
+    }
+    kbd { border: 1px solid var(--line); background: rgba(255,255,255,.04); padding: 3px 6px; border-radius: 6px; color: var(--muted); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(4, 2, 7, .72);
+      backdrop-filter: blur(10px);
+    }
+    .modal-backdrop.open { display: grid; }
+    .modal {
+      width: min(480px, 100%);
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: #18101f;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+    .modal-head h3 { margin: 0; }
+    dialog.modal { color: var(--text); }
+    dialog.modal::backdrop { background: rgba(4, 2, 7, .72); backdrop-filter: blur(10px); }
+    .room-access-note { color: var(--muted); font-size: 13px; line-height: 1.5; }
+    #editModal .modal { max-height: calc(100dvh - 40px); overflow-y: auto; }
+    #roomAccessDialog .modal-actions { flex-wrap: wrap; }
+    .player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+    .player-room-status { color: var(--muted); font-size: 12px; }
+    .player-view .workspace { grid-template-columns: minmax(320px, 1.2fr) minmax(260px, .95fr) minmax(235px, .8fr); }
+    .player-view .stage-panel { grid-template-rows: auto 1fr; }
+    .player-view .timeline-panel { grid-template-rows: auto auto minmax(0, 1fr); }
+    .player-view :is(.timeline-panel, .target-panel) { grid-column: auto; }
+    .player-view .turn-health-picker { padding-right: 0; }
+    .player-view .turn-item.selected { outline: 2px solid var(--blue); outline-offset: -2px; }
+    .player-view .active-vitals:empty { display: none; }
+    #followPlayerTurn { margin: 0 18px 12px; justify-self: start; }
+    #followPlayerTurn[hidden] { display: none; }
+    .player-view .target-panel { grid-template-rows: auto auto minmax(0, 1fr); }
+    .player-view .target-body { grid-row: 3; }
+    @media (max-width: 900px) {
+      .player-view .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+      .player-view .target-panel { grid-column: 1 / -1; }
+    }
+    @media (max-width: 760px) {
+      .player-view .workspace { grid-template-columns: minmax(0, 1fr); }
+      .player-view .topbar { flex-wrap: wrap; }
+    }
+    .modal-actions { display: flex; gap: 9px; justify-content: flex-end; margin-top: 18px; }
+    .effect-builder { display: grid; grid-template-columns: 1fr 56px auto; gap: 8px; }
+    .effect-builder .btn { min-height: 44px; }
+    .modal-effect-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+    .toast {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 100;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #21162a;
+      box-shadow: var(--shadow);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      transform: translateY(24px);
+      opacity: 0;
+      pointer-events: none;
+      transition: .24s ease;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 1160px) {
+      .workspace { grid-template-columns: 320px minmax(0, 1fr); }
+      .timeline-panel, .target-panel { grid-column: 1 / -1; min-height: 510px; }
+      .timeline { max-height: 410px; }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell { width: min(100% - 18px, 620px); padding-top: 12px; }
+      .topbar { align-items: flex-start; }
+      .topbar:has(#openRoomHost:not(.hidden)) { flex-wrap: wrap; }
+      .brand p { display: none; }
+      .top-actions .btn span.label { display: none; }
+      .workspace { grid-template-columns: 1fr; }
+      .form-panel, .stage-panel, .timeline-panel, .target-panel { min-height: auto; }
+      .active-stage { min-height: 430px; padding: 26px 16px; }
+      .active-token-wrap { width: 140px; height: 140px; }
+      .timeline-panel, .target-panel { grid-column: auto; }
+    }
+/* host-only:start */
+/* Turnspire Studio: abas e editor de fichas */
+.studio-tabs{display:flex;gap:6px;padding:5px;margin:0 0 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.035);width:max-content}
+.studio-tab{min-height:40px;padding:0 18px;border:0;border-radius:12px;color:var(--muted);background:transparent;font-weight:850;transition:.18s}
+.studio-tab:hover{color:var(--text);background:rgba(255,255,255,.05)}
+.studio-tab.active{color:#241528;background:linear-gradient(135deg,var(--gold-2),var(--gold))}
+.sheet-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:11px 12px;border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.035)}
+.sheet-view-toggle{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.04)}
+.sheet-view-btn{min-height:34px;padding:0 12px;border:0;border-radius:10px;color:var(--muted);background:transparent;font-size:11px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+.sheet-view-btn:hover{color:var(--text);background:rgba(255,255,255,.05)}.sheet-view-btn.active{color:#241528;background:linear-gradient(135deg,var(--gold-2),var(--gold))}
+.sheet-tools-left,.sheet-tools-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sheet-picker{min-width:230px}
+.creative-toggle{border:1px solid rgba(154,108,255,.4);color:#d9ccff;background:rgba(154,108,255,.12)}
+.creative-toggle.active{color:#241528;border-color:transparent;background:linear-gradient(135deg,#d2c0ff,var(--violet));box-shadow:0 8px 24px rgba(154,108,255,.2)}
+.sheet-workspace{display:grid;grid-template-columns:230px minmax(0,1fr) 300px;gap:14px;align-items:start}
+.sheet-workspace.inspector-hidden{grid-template-columns:230px minmax(0,1fr)}
+.sheet-workspace.inspector-hidden .sheet-inspector{display:none}
+.sheet-sidebar{min-height:760px}.sheet-side-body{padding:15px}.sheet-stage{min-height:760px;max-height:calc(100vh - 135px);overflow:auto;background:rgba(0,0,0,.16);cursor:default}
+.sheet-stage.space-pan{cursor:grab}.sheet-stage.panning{cursor:grabbing;scroll-behavior:auto}.sheet-stage.panning *{cursor:grabbing!important}
+.sheet-canvas-wrap{width:max-content;min-width:100%;padding:18px}.sheet-canvas{position:relative;width:1200px;min-height:900px;overflow:hidden;border:1px solid rgba(255,255,255,.12);border-radius:22px;background:#100b17;box-shadow:inset 0 0 60px rgba(0,0,0,.2),0 20px 60px rgba(0,0,0,.25)}
+.sheet-canvas.creative{background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:20px 20px}
+.sheet-canvas.classic-canvas{width:1360px;min-height:1820px;padding:0;border:0;background:transparent;box-shadow:none;overflow:visible}
+.creative-banner{position:sticky;top:9px;z-index:9999;width:max-content;max-width:calc(100% - 20px);margin:9px auto 0;padding:8px 12px;border:1px solid rgba(154,108,255,.4);border-radius:999px;background:rgba(21,13,30,.9);color:#d9ccff;backdrop-filter:blur(12px);font-size:10px;font-weight:850;pointer-events:none}
+.character-list-item{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center;padding:9px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);cursor:pointer;transition:.18s}
+.character-list-item:hover{transform:translateY(-1px);background:rgba(255,255,255,.06)}.character-list-item.active{border-color:rgba(241,189,98,.45);background:rgba(241,189,98,.08)}
+.character-thumb{width:44px;height:44px;border-radius:13px;overflow:hidden;display:grid;place-items:center;border:1px solid var(--line);background:linear-gradient(145deg,rgba(154,108,255,.3),rgba(241,189,98,.18));font-weight:950}.character-thumb img{width:100%;height:100%;object-fit:cover}
+.character-list-item strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.character-list-item span{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.side-divider{height:1px;background:var(--line);margin:14px 0}.section-label{margin:0 0 9px;color:var(--muted);font-size:9px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.block-palette{display:grid;grid-template-columns:1fr 1fr;gap:7px}.palette-button{min-height:58px;padding:8px;border:1px solid var(--line);border-radius:13px;color:var(--muted);background:rgba(255,255,255,.035);font-size:10px;font-weight:800}.palette-button b{display:block;color:var(--text);font-size:17px;margin-bottom:3px}.palette-button:hover{color:var(--text);border-color:rgba(154,108,255,.42);background:rgba(154,108,255,.08)}.palette-button:disabled{opacity:.35;cursor:not-allowed}
+.sheet-note{margin-top:13px;padding:10px;border:1px solid rgba(154,108,255,.22);border-radius:12px;color:var(--muted);background:rgba(154,108,255,.06);font-size:9px;line-height:1.5}
+.sheet-block{position:absolute;min-width:160px;min-height:110px;overflow:hidden;border-style:solid;box-shadow:0 15px 35px rgba(0,0,0,.25);transition:box-shadow .15s,outline-color .15s}.sheet-block.selected{outline:2px solid var(--gold);outline-offset:4px;box-shadow:0 20px 50px rgba(0,0,0,.36)}.sheet-block.hidden-creative{opacity:.38!important;filter:grayscale(.6)}.sheet-block.resizable{resize:both}.sheet-block.resizable:after{content:'◢';position:absolute;right:3px;bottom:1px;color:var(--gold-2);font-size:12px;pointer-events:none}
+.block-titlebar{min-height:31px;padding:7px 9px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid rgba(255,255,255,.11);font-size:10px;font-weight:900;letter-spacing:.09em;text-transform:uppercase;user-select:none}.resizable .block-titlebar{cursor:grab}.resizable .block-titlebar:active{cursor:grabbing}.block-state{display:flex;gap:4px}.block-chip{padding:3px 6px;border:1px solid rgba(255,255,255,.14);border-radius:999px;font-size:7px;opacity:.8}.block-body{height:calc(100% - 31px);padding:11px;overflow:auto}
+.sheet-block input,.sheet-block textarea{width:100%;border:1px solid rgba(255,255,255,.13);border-radius:9px;outline:none;color:inherit;background:rgba(0,0,0,.13);padding:7px 8px}.sheet-block textarea{height:100%;min-height:90px;resize:none}.sheet-block input:focus,.sheet-block textarea:focus{border-color:currentColor;background:rgba(0,0,0,.2)}.sheet-editing-layout .sheet-block input,.sheet-editing-layout .sheet-block textarea,.sheet-editing-layout .sheet-block button,.sheet-editing-layout .portrait-picker{pointer-events:none}
+.mini-label{display:block;margin:0 0 4px;font-size:8px;font-weight:850;letter-spacing:.09em;text-transform:uppercase;opacity:.65}.identity-grid{display:grid;grid-template-columns:1.4fr 1fr .55fr;gap:8px}.identity-grid .wide{grid-column:span 2}
+.vitals-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.vital-card{padding:9px 7px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(0,0,0,.12);text-align:center}.vital-card span{display:block;font-size:8px;font-weight:850;letter-spacing:.08em;text-transform:uppercase;opacity:.68}.vital-card input{margin-top:5px;text-align:center;font-size:18px;font-weight:950;padding:4px}.hp-pair{display:grid;grid-template-columns:1fr auto 1fr;gap:5px;align-items:center}.hp-pair b{opacity:.55}
+.stats-grid{display:grid;grid-template-columns:repeat(3,minmax(70px,1fr));gap:8px}.stat-card{padding:8px;text-align:center;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(0,0,0,.12)}.stat-card strong{display:block;font-size:9px;letter-spacing:.1em}.stat-card input{width:58px;margin:5px auto 3px;text-align:center;font-size:18px;font-weight:950}.stat-mod{display:inline-flex;min-width:37px;justify-content:center;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.09);font-size:11px;font-weight:950}
+.attack-table{width:100%;border-collapse:collapse}.attack-table th{padding:5px 6px;text-align:left;font-size:8px;letter-spacing:.08em;text-transform:uppercase;opacity:.62}.attack-table td{padding:4px 3px;border-top:1px solid rgba(255,255,255,.08)}.attack-table input{min-width:50px;padding:6px}.sheet-mini-button{min-height:28px;padding:0 8px;border:1px solid rgba(255,255,255,.15);border-radius:9px;color:inherit;background:rgba(255,255,255,.06);font-size:9px;font-weight:850}.sheet-mini-button:hover{background:rgba(255,255,255,.11)}
+.portrait-area{height:100%;min-height:120px;position:relative;overflow:hidden;display:grid;place-items:center;border:1px dashed rgba(255,255,255,.18);border-radius:13px;background:rgba(0,0,0,.12)}.portrait-area img{width:100%;height:100%;object-fit:cover}.portrait-placeholder{text-align:center;opacity:.65;font-size:11px;line-height:1.5}.portrait-picker{position:absolute;inset:auto 8px 8px 8px;min-height:31px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:9px;background:rgba(9,6,13,.78);font-size:9px;font-weight:850;cursor:pointer}
+.inspector-empty{padding:26px 16px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6}.inspector-group{padding:13px 15px;border-bottom:1px solid var(--line)}.inspector-group:last-child{border-bottom:0}.inspector-group h3{margin:0 0 11px;color:var(--gold-2);font-size:10px;letter-spacing:.1em;text-transform:uppercase}.color-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.color-option{display:grid;grid-template-columns:35px 1fr;gap:7px;align-items:center}.color-option input{width:35px;height:35px;border:1px solid var(--line);padding:2px;border-radius:10px;background:transparent}.color-option span{font-size:9px;color:var(--muted)}.range-line{display:grid;grid-template-columns:1fr 48px;gap:8px;align-items:center}.range-line input{width:100%;accent-color:var(--violet)}.range-line output{text-align:center;padding:6px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:9px}.inspector-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.classic-sheet{position:relative;min-height:1820px;padding:28px;border:2px solid var(--paper-line);border-radius:34px;background:var(--paper-bg);color:var(--paper-ink);box-shadow:0 24px 80px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.45)}
+.classic-sheet:before{content:"";position:absolute;inset:14px;border:1px solid rgba(60,37,19,.18);border-radius:24px;pointer-events:none}
+.classic-layout{position:relative;z-index:1;display:grid;grid-template-columns:240px 340px minmax(0,1fr) 320px;gap:18px;grid-template-areas:"portrait header header header" "portrait meta meta sidebar" "stats combat combat sidebar" "skills talents talents sidebar" "proficiencies inventory inventory sidebar"}
+.classic-card{position:relative;padding:18px;border-style:solid;box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 12px 28px rgba(49,31,18,.12)}
+.classic-card:before{content:"";position:absolute;inset:7px;border:1px solid rgba(60,37,19,.12);border-radius:inherit;pointer-events:none}
+.classic-card.selected{outline:2px solid var(--gold);outline-offset:4px;box-shadow:0 18px 36px rgba(49,31,18,.18)}
+.classic-card input,.classic-card textarea,.classic-card select{width:100%;border:1px solid rgba(60,37,19,.18);border-radius:12px;background:rgba(255,255,255,.68);color:inherit;padding:8px 10px;outline:none}
+.classic-card input:focus,.classic-card textarea:focus,.classic-card select:focus{border-color:var(--paper-accent);box-shadow:0 0 0 3px rgba(141,95,47,.12)}
+.classic-card textarea{min-height:140px;resize:vertical}
+.sheet-editing-layout .classic-card input,.sheet-editing-layout .classic-card textarea,.sheet-editing-layout .classic-card select,.sheet-editing-layout .classic-card button,.sheet-editing-layout .classic-portrait-upload{pointer-events:none}
+.classic-portrait{grid-area:portrait;display:grid;align-content:start;gap:14px}
+.classic-portrait-frame{aspect-ratio:1;border:3px solid currentColor;border-radius:50%;overflow:hidden;background:rgba(255,255,255,.62);display:grid;place-items:center}
+.classic-portrait-frame img{width:100%;height:100%;object-fit:cover}.classic-portrait-upload{display:inline-flex;justify-content:center;align-items:center;min-height:34px;border:1px solid rgba(60,37,19,.18);border-radius:999px;background:rgba(255,255,255,.55);font-size:10px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.classic-ribbon{padding:10px 14px;border-radius:18px;background:rgba(36,21,10,.08);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.classic-header{grid-area:header}.classic-meta{grid-area:meta}.classic-stats{grid-area:stats}.classic-skills{grid-area:skills}.classic-proficiencies{grid-area:proficiencies}.classic-combat{grid-area:combat}.classic-talents{grid-area:talents}.classic-inventory{grid-area:inventory}.classic-sidebar{grid-area:sidebar;display:grid;gap:18px;grid-template-rows:auto 1fr}
+.classic-card-title{margin:0 0 14px;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--paper-accent)}
+.classic-name-row{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:14px;align-items:end}.classic-name-row input{font-size:28px;font-weight:900;letter-spacing:-.04em}
+.classic-level-badge{display:grid;gap:5px;text-align:center}.classic-level-badge span{font-size:10px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;opacity:.72}.classic-level-badge input{text-align:center;font-size:28px;font-weight:900}
+.classic-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.classic-meta-grid .wide{grid-column:span 2}
+.classic-stat-grid{display:grid;gap:10px}.classic-stat{display:grid;grid-template-columns:1fr 72px;gap:10px;align-items:center;padding:10px 12px;border:1px solid rgba(60,37,19,.12);border-radius:18px;background:rgba(255,255,255,.45)}.classic-stat strong{font-size:11px;letter-spacing:.08em;text-transform:uppercase}.classic-stat small{display:block;margin-top:4px;opacity:.72}.classic-stat-value{display:grid;gap:6px}.classic-stat-value input{text-align:center;font-size:24px;font-weight:900;padding:6px}.classic-stat-value span{text-align:center;font-size:13px;font-weight:900}
+.classic-save-grid,.classic-skill-list{display:grid;gap:8px}.classic-check-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid rgba(60,37,19,.1);border-radius:14px;background:rgba(255,255,255,.42)}.classic-check-row input{width:18px;height:18px;accent-color:var(--paper-accent)}.classic-check-row span{font-size:12px}.classic-check-row b{font-size:12px}
+.classic-defense-grid{display:grid;grid-template-columns:160px repeat(2,minmax(0,1fr));gap:10px;align-items:stretch;margin-bottom:10px}.classic-metric-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.classic-metric-grid .wide{grid-column:span 3}.classic-metric-card{padding:12px;border:1px solid rgba(60,37,19,.12);border-radius:18px;background:rgba(255,255,255,.46)}.classic-metric-card label{display:block;margin-bottom:8px;font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.classic-shield-card{display:grid;place-items:center;padding:10px 8px;border:1px solid rgba(60,37,19,.12);border-radius:22px;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(233,219,198,.92))}
+.classic-shield{width:112px;aspect-ratio:.86;display:grid;place-items:center;text-align:center;clip-path:polygon(50% 0,90% 18%,90% 58%,50% 100%,10% 58%,10% 18%);border:3px solid currentColor;background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(229,214,192,.88));box-shadow:inset 0 0 0 2px rgba(255,255,255,.6),0 14px 28px rgba(49,31,18,.1)}
+.classic-shield small{display:block;font-size:11px;font-weight:900;letter-spacing:.18em;text-transform:uppercase;opacity:.76}
+.classic-shield strong{display:block;margin-top:4px;font-size:42px;line-height:1;font-weight:900}
+.classic-ac-formula{display:grid;gap:8px}
+.classic-ac-breakdown{padding:9px 10px;border:1px dashed rgba(60,37,19,.18);border-radius:14px;background:rgba(255,255,255,.36);font-size:11px;line-height:1.5}
+.classic-ac-breakdown strong{display:block;margin-bottom:3px;font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.classic-inline-note{margin:0;color:rgba(33,22,13,.72);font-size:10px;line-height:1.5}
+.classic-hp-grid{display:grid;grid-template-columns:1fr 1fr 120px;gap:10px}.classic-death-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.classic-death-row label{display:grid;place-items:center;gap:6px;padding:8px;border:1px solid rgba(60,37,19,.12);border-radius:14px;background:rgba(255,255,255,.46);font-size:10px;font-weight:900;text-transform:uppercase}
+.classic-coins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin-top:10px}.classic-coin{padding:8px;border:1px solid rgba(60,37,19,.12);border-radius:14px;background:rgba(255,255,255,.46);text-align:center}.classic-coin span{display:block;margin-bottom:5px;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}.classic-coin input{text-align:center}
+.classic-stack{display:grid;gap:18px}.classic-talent-text{min-height:280px}
+.classic-note{font-size:11px;line-height:1.6;opacity:.78}
+.roll20-sheet{position:relative;padding:18px;border:1px solid rgba(196,145,67,.55);border-radius:26px;background:radial-gradient(circle at top,#22150f 0,#141111 42%,#0e0d0c 100%);color:#f3eadc;box-shadow:0 24px 80px rgba(0,0,0,.42),inset 0 0 0 1px rgba(255,255,255,.03)}
+.roll20-sheet:before{content:"";position:absolute;inset:0;border-radius:26px;background:radial-gradient(circle at 18% 12%,rgba(145,24,24,.24),transparent 26%),radial-gradient(circle at 88% 24%,rgba(145,24,24,.18),transparent 23%),radial-gradient(circle at 86% 86%,rgba(205,143,55,.08),transparent 18%);pointer-events:none}
+.roll20-topbar{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.roll20-mode-group{display:flex;gap:8px;flex-wrap:wrap}
+.roll20-mode-btn{min-height:34px;padding:0 14px;border:1px solid rgba(196,145,67,.28);border-radius:999px;color:#dbc8ab;background:rgba(255,255,255,.03);font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.roll20-mode-btn:hover{border-color:rgba(196,145,67,.56);color:#fff0d2}
+.roll20-mode-btn.active{color:#fff7e7;background:linear-gradient(135deg,rgba(145,24,24,.95),rgba(184,48,32,.9));box-shadow:0 10px 24px rgba(145,24,24,.28)}
+.roll20-grid{position:relative;z-index:1;display:grid;grid-template-columns:280px minmax(0,1fr) minmax(0,1fr) 230px;gap:14px;grid-template-areas:"summary summary hp hp" "abilities abilities abilities acspeed" "skills content content sidebar"}
+.roll20-section{position:relative;border:1px solid rgba(196,145,67,.52);border-radius:18px;background:rgba(26,24,22,.94);box-shadow:inset 0 0 0 1px rgba(255,255,255,.03)}
+.roll20-section.selected{outline:2px solid var(--gold);outline-offset:4px}
+.roll20-section h3,.roll20-sidebar-card h3{margin:0;color:#e2b66f;font-size:14px;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+.roll20-summary{grid-area:summary;padding:14px;display:grid;grid-template-columns:96px minmax(0,1fr) 150px;gap:16px;align-items:start}
+.roll20-avatar{width:96px;height:96px;border:2px solid rgba(187,42,42,.75);border-radius:14px;overflow:hidden;background:linear-gradient(180deg,#1e1820,#110f12);display:grid;place-items:center}
+.roll20-avatar img{width:100%;height:100%;object-fit:cover}
+.roll20-avatar .portrait-placeholder{font-size:15px}
+.roll20-summary-main{display:grid;gap:10px}
+.roll20-name-input{font-size:34px!important;font-weight:900!important;letter-spacing:-.04em;background:transparent!important;border:0!important;padding:0!important;color:#f4c477!important}
+.roll20-meta-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px}
+.roll20-meta-list label,.roll20-hp-card label,.roll20-mini-head,.roll20-skills-head,.roll20-tab{font-size:10px;font-weight:900;letter-spacing:.12em;text-transform:uppercase}
+.roll20-meta-list input{margin-top:4px}
+.roll20-summary-side{display:grid;gap:10px}
+.roll20-summary-pill{padding:10px 12px;border:1px solid rgba(196,145,67,.42);border-radius:12px;background:rgba(255,255,255,.03)}
+.roll20-summary-pill strong{display:block;margin-top:4px;font-size:16px}
+.roll20-summary-side .btn{width:100%}
+.roll20-hp{grid-area:hp;padding:14px;display:grid;gap:12px}
+.roll20-card-head,.roll20-tab-head,.roll20-side-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.roll20-hp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 76px 76px 108px;gap:8px}
+.roll20-hp-card{padding:10px;border:1px solid rgba(196,145,67,.18);border-radius:14px;background:rgba(255,255,255,.03)}
+.roll20-hp-card input{margin-top:6px;text-align:center;font-size:28px!important;font-weight:900!important}
+.roll20-hp-actions{display:grid;grid-template-columns:84px 84px 1fr;gap:8px}
+.roll20-hp-actions input{text-align:center;font-size:22px!important;font-weight:900!important}
+.roll20-hp-actions button{min-height:54px}
+.roll20-rests{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roll20-abilities{grid-area:abilities;padding:14px}
+.roll20-ability-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:12px}
+.roll20-ability-card{padding:10px;border:1px solid rgba(196,145,67,.18);border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01))}
+.roll20-ability-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.roll20-ability-top strong{font-size:13px;font-weight:900}
+.roll20-ability-top input{width:56px;text-align:center;padding:6px 8px!important;font-size:20px!important;font-weight:900!important}
+.roll20-ability-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roll20-roll-box{display:grid;gap:4px;place-items:center;padding:9px 6px;border:1px solid rgba(196,145,67,.15);border-radius:12px;background:#111}
+.roll20-roll-box b{font-size:24px;line-height:1}
+.roll20-roll-box span{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#d7c3a0}
+.roll20-roll-box.save-prof{box-shadow:0 0 0 1px rgba(187,42,42,.52) inset}
+.roll20-acspeed{grid-area:acspeed;padding:14px;display:grid;gap:12px}
+.roll20-ac-badge{display:grid;place-items:center;padding:12px 10px;border:1px solid rgba(196,145,67,.22);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01))}
+.roll20-ac-shield{width:86px;aspect-ratio:.84;clip-path:polygon(50% 0,92% 22%,92% 60%,50% 100%,8% 60%,8% 22%);display:grid;place-items:center;border:2px solid currentColor;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02))}
+.roll20-ac-shield strong{font-size:34px;line-height:1;color:#fff5df}
+.roll20-ac-breakdown,.roll20-speed-list{display:grid;gap:8px}
+.roll20-break-row,.roll20-speed-row{display:grid;grid-template-columns:1fr 74px;gap:8px;align-items:center}
+.roll20-speed-row span,.roll20-break-row span{font-size:11px;font-weight:800;color:#d6bc96}
+.roll20-skills{grid-area:skills;padding:14px;display:grid;gap:12px}
+.roll20-skills-list{display:grid;gap:6px;max-height:980px;overflow:auto;padding-right:4px}
+.roll20-skill-row{display:grid;grid-template-columns:minmax(0,1fr) 40px 46px 28px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(196,145,67,.08)}
+.roll20-skill-row:last-child{border-bottom:0}
+.roll20-skill-row strong{font-size:12px;font-weight:800}
+.roll20-ability-tag{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:4px 6px;border-radius:8px;background:#0d0d0d;color:#8bc6ff;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.roll20-skill-mod{padding:6px 8px;border-radius:10px;background:#0d0d0d;text-align:center;font-weight:900}
+.roll20-rank-btn{width:24px;height:24px;border:1px solid rgba(196,145,67,.26);border-radius:999px;background:#1b1a19;color:#c5b49a;font-size:10px;font-weight:900}
+.roll20-rank-btn.rank-1{border-color:#c49143;color:#f7d18d}
+.roll20-rank-btn.rank-2{border-color:#bf2d2d;background:#3a1414;color:#fff2dc;box-shadow:0 0 0 2px rgba(196,145,67,.18)}
+.roll20-content{grid-area:content;padding:14px;display:grid;gap:12px}
+.roll20-tabbar{display:flex;gap:14px;flex-wrap:wrap;border-bottom:1px solid rgba(196,145,67,.2);padding-bottom:6px}
+.roll20-tab{padding:0 0 8px;border:0;background:transparent;color:#cfbb97}
+.roll20-tab.active{color:#f4c477;border-bottom:2px solid #f4c477}
+.roll20-toolbar{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px}
+.roll20-toolbar input,.roll20-toolbar select,.roll20-break-row input,.roll20-speed-row input,.roll20-inline-input,.roll20-row input,.roll20-sidebar-card input,.roll20-sidebar-card textarea{width:100%;border:1px solid rgba(196,145,67,.24);border-radius:10px;background:#1a1816;color:#f3eadc;padding:8px 10px;outline:none}
+.roll20-toolbar input:focus,.roll20-toolbar select:focus,.roll20-break-row input:focus,.roll20-speed-row input:focus,.roll20-inline-input:focus,.roll20-row input:focus,.roll20-sidebar-card input:focus,.roll20-sidebar-card textarea:focus{border-color:#c49143;box-shadow:0 0 0 3px rgba(196,145,67,.12)}
+.roll20-table-section{border:1px solid rgba(196,145,67,.15);border-radius:14px;background:rgba(255,255,255,.02);overflow:hidden}
+.roll20-table-head{display:grid;grid-template-columns:minmax(0,2fr) .8fr .8fr .8fr 24px;gap:8px;align-items:center;padding:10px 12px;background:#0f0f0f;color:#e2b66f;font-size:11px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.roll20-table-head.simple{grid-template-columns:minmax(0,1fr) 1.4fr 24px}
+.roll20-table-head.three{grid-template-columns:minmax(0,1fr) .8fr 1fr 24px}
+.roll20-plus{border:0;background:transparent;color:#e2b66f;font-size:20px;line-height:1}
+.roll20-row{display:grid;grid-template-columns:minmax(0,2fr) .8fr .8fr .8fr 24px;gap:8px;align-items:start;padding:12px;border-top:1px solid rgba(196,145,67,.08)}
+.roll20-row.simple{grid-template-columns:minmax(0,1fr) 1.4fr 24px}
+.roll20-row.three{grid-template-columns:minmax(0,1fr) .8fr 1fr 24px}
+.roll20-row textarea{width:100%;min-height:96px;border:1px solid rgba(196,145,67,.24);border-radius:10px;background:#1a1816;color:#f3eadc;padding:10px;resize:vertical}
+.roll20-remove{width:24px;height:24px;border:0;border-radius:999px;background:#3a1414;color:#ffd7d7;font-weight:900}
+.roll20-empty{padding:14px;color:#9c8b72;font-size:13px}
+.roll20-sidebar{grid-area:sidebar;display:grid;gap:14px}
+.roll20-sidebar-card{padding:14px;border:1px solid rgba(196,145,67,.52);border-radius:18px;background:rgba(26,24,22,.94)}
+.roll20-sidebar-card textarea{min-height:72px;resize:vertical}
+.roll20-condition-list{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.roll20-condition-chip{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border:1px solid rgba(196,145,67,.28);border-radius:999px;background:#16110f;font-size:11px;font-weight:800}
+.roll20-condition-chip button{width:18px;height:18px;border:0;border-radius:999px;background:#3a1414;color:#ffdada;font-size:10px}
+.roll20-addline{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:8px;align-items:center}
+.roll20-mini-list{display:grid;gap:8px}
+.roll20-sense-line{display:grid;grid-template-columns:1fr 60px;gap:8px;align-items:center}
+.roll20-muted{color:#a59379;font-size:11px;line-height:1.5}
+@media(max-width:1280px){.roll20-grid{grid-template-columns:260px minmax(0,1fr) 230px;grid-template-areas:"summary hp hp" "abilities abilities acspeed" "skills content sidebar"}.roll20-hp-grid{grid-template-columns:repeat(3,minmax(0,1fr));}.roll20-hp-actions,.roll20-rests{grid-column:1/-1}}
+@media(max-width:980px){.roll20-grid{grid-template-columns:1fr;grid-template-areas:"summary" "hp" "abilities" "acspeed" "skills" "content" "sidebar"}.roll20-summary{grid-template-columns:80px minmax(0,1fr)}.roll20-summary-side{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.roll20-ability-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.roll20-toolbar,.roll20-hp-grid,.roll20-hp-actions,.roll20-rests,.roll20-meta-list{grid-template-columns:1fr}.roll20-table-head,.roll20-row,.roll20-table-head.simple,.roll20-row.simple,.roll20-table-head.three,.roll20-row.three{grid-template-columns:1fr}.roll20-remove,.roll20-plus{justify-self:end}}
+@media(max-width:1260px){.sheet-workspace{grid-template-columns:210px minmax(0,1fr)}.sheet-inspector{grid-column:1/-1;min-height:auto}.sheet-workspace.inspector-hidden{grid-template-columns:210px minmax(0,1fr)}}
+@media(max-width:1180px){.classic-layout{grid-template-columns:1fr 1fr;grid-template-areas:"header header" "portrait meta" "stats combat" "skills sidebar" "talents talents" "inventory proficiencies"}.classic-defense-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:860px){.studio-tabs{width:100%}.studio-tab{flex:1}.sheet-toolbar{align-items:flex-start;flex-direction:column}.sheet-tools-left,.sheet-tools-right{width:100%}.sheet-picker{min-width:0;flex:1}.sheet-workspace{grid-template-columns:1fr}.sheet-sidebar{min-height:auto}.sheet-stage{max-height:none}.sheet-canvas-wrap{min-width:820px}.classic-layout{grid-template-columns:1fr;grid-template-areas:"header" "portrait" "meta" "stats" "combat" "skills" "talents" "inventory" "proficiencies" "sidebar"}.classic-hp-grid,.classic-metric-grid,.classic-meta-grid,.classic-coins,.classic-name-row,.classic-defense-grid{grid-template-columns:1fr}.classic-metric-grid .wide,.classic-meta-grid .wide{grid-column:auto}}
+
+/* host-only:end */
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">T</div>
+        <div>
+          <h1>Turnspire Studio</h1>
+          <p>Combate ágil e fichas com personalidade própria.</p>
+        </div>
+      </div>
+      <!-- host-only:start -->
+      <div class="top-actions">
+        <button class="btn violet hidden" type="button" id="openRoomHost">Sala online</button>
+        <button class="btn icon" id="exportBtn" title="Exportar encontro">⇩</button>
+        <label class="btn icon" title="Importar encontro">⇧<input class="file-input" id="importInput" type="file" accept="application/json" /></label>
+        <button class="btn danger" id="clearBtn"><span>⌫</span><span class="label">Limpar encontro</span></button>
+      </div>
+      <!-- host-only:end -->
+      <!-- player:header -->
+    </header>
+
+    <section class="workspace">
+      <!-- host-only:start -->
+      <aside class="panel form-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Adicionar combatente</h2>
+            <p>Jogador, criatura ou NPC.</p>
+          </div>
+          <span style="font-size:22px">✦</span>
+        </div>
+        <form class="form-body" id="combatantForm">
+          <div class="field">
+            <label for="nameInput">Nome</label>
+            <input class="control" id="nameInput" maxlength="32" placeholder="Ex.: Dara, Goblin Chefe..." required />
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="initiativeInput">Iniciativa</label>
+              <input class="control" id="initiativeInput" type="number" min="-20" max="99" value="10" required />
+            </div>
+            <div class="field">
+              <label for="typeInput">Categoria</label>
+              <select class="control" id="typeInput">
+                <option value="player">Jogador</option>
+                <option value="enemy">Inimigo</option>
+                <option value="npc">NPC / Aliado</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="hpInput">PV Atual</label>
+              <input class="control" id="hpInput" type="number" min="0" placeholder="Ex.: 18" />
+            </div>
+            <div class="field">
+              <label for="hpMaxInput">PV Máx.</label>
+              <input class="control" id="hpMaxInput" type="number" min="1" placeholder="Ex.: 24" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Token</label>
+            <div class="token-picker">
+              <div class="token-preview" id="tokenPreview"><span>?</span></div>
+              <div>
+                <label class="btn small violet" for="tokenInput">Escolher imagem</label>
+                <input class="file-input" id="tokenInput" type="file" accept="image/*" />
+                <div class="token-help">Use uma imagem de até 2,5 MB.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notesInput">Nota rápida</label>
+            <input class="control" id="notesInput" maxlength="70" placeholder="Ex.: concentrando, voo, alvo marcado..." />
+          </div>
+
+          <div class="quick-presets">
+            <button class="preset" type="button" data-preset="Dara" data-type="player">+ Dara</button>
+            <button class="preset" type="button" data-preset="Lobo Celestial" data-type="npc">+ Lobo</button>
+            <button class="preset" type="button" data-preset="Goblin" data-type="enemy">+ Goblin</button>
+          </div>
+
+          <button class="btn primary full" type="submit">＋ Inserir na iniciativa</button>
+
+          <div class="legend-box">
+            <strong>Ordem automática</strong>
+            <p>Os combatentes são posicionados do maior para o menor valor. Em empate, o que foi adicionado primeiro age antes.</p>
+          </div>
+        </form>
+      </aside>
+      <!-- host-only:end -->
+
+      <section class="panel stage-panel">
+        <div class="stage-header">
+          <div class="stage-header-row">
+            <div class="stage-title">
+              <h2>Palco do turno</h2>
+              <p id="stageSubtitle">Adicione combatentes para iniciar o encontro.</p>
+            </div>
+            <div class="round-badge">
+              <span>Rodada</span>
+              <strong id="roundNumber">1</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="active-stage" id="activeStage">
+          <div class="empty-state" id="emptyState">
+            <div class="empty-rune">⚔</div>
+            <h3>A arena está silenciosa</h3>
+            <p id="stageEmptyMessage">Adicione os participantes à esquerda. Quando o combate começar, o turno ativo aparece aqui em destaque.</p>
+          </div>
+          <div class="active-card hidden" id="activeCard">
+            <div class="active-kicker" id="turnLabel">Turno 1</div>
+            <div class="active-token-wrap">
+              <div class="active-token" id="activeToken"></div>
+            </div>
+            <h3 class="active-name" id="activeName"></h3>
+            <div class="active-meta" id="activeMeta"></div>
+            <div class="active-vitals health-vitals" id="activeVitals"></div>
+            <div class="effects-wrap">
+              <p class="effects-label">Efeitos ativos</p>
+              <div class="effect-list" id="activeEffects"></div>
+            </div>
+            <!-- host-only:start -->
+            <p class="notes-line" id="activeNotes"></p>
+            <!-- host-only:end -->
+          </div>
+        </div>
+
+        <!-- host-only:start -->
+        <div class="stage-controls">
+          <button class="btn" id="prevBtn">← Anterior</button>
+          <button class="btn primary" id="nextBtn">Próximo turno →</button>
+          <button class="btn violet" id="newRoundBtn">↻ Nova rodada</button>
+        </div>
+        <!-- host-only:end -->
+      </section>
+
+      <aside class="panel timeline-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Ordem de iniciativa</h2>
+            <p id="timelineHint">Selecione alguém para ir ao seu turno na rodada.</p>
+          </div>
+          <!-- host-only:start -->
+          <button class="btn icon small" id="sortBtn" title="Reordenar">⇅</button>
+          <!-- host-only:end -->
+        </div>
+
+        <div class="timeline-tools">
+          <div class="timeline-progress" id="timelineProgress" hidden>
+            <div class="timeline-progress-head"><span>Progresso da rodada</span><strong id="timelineProgressText"></strong></div>
+            <div class="timeline-track" id="timelineTrack" aria-hidden="true"></div>
+            <p class="timeline-next-round" id="timelineNextRound" hidden></p>
+          </div>
+          <!-- host-only:start -->
+          <button class="btn small violet full" id="swapInitiativeBtn" disabled>⇄ Trocar iniciativa</button>
+          <!-- host-only:end -->
+        </div>
+
+        <div class="timeline" id="timeline"></div>
+
+        <!-- host-only:start -->
+        <div class="timeline-footer">
+          <button class="btn small" id="editActiveBtn">✎ Editar ativo</button>
+          <button class="btn small danger" id="removeActiveBtn">⌫ Remover ativo</button>
+        </div>
+        <!-- host-only:end -->
+      </aside>
+
+      <aside class="panel target-panel">
+        <div class="panel-header">
+          <div class="panel-title">
+            <h2>Ficha do Alvo</h2>
+            <p id="targetHint">Atualiza junto com o turno e com a seleção manual.</p>
+          </div>
+        </div>
+        <!-- player:follow -->
+        <div class="target-body" id="targetPanelBody"></div>
+      </aside>
+    </section>
+
+    <!-- host-only:start -->
+    <div class="keyboard-hints">
+      <span><kbd>Espaço</kbd> próximo turno</span>
+      <span><kbd>←</kbd><kbd>→</kbd> navegar</span>
+      <span><kbd>N</kbd> nova rodada</span>
+    </div>
+<section id="sheetStudio" class="hidden">
+  <div class="sheet-toolbar">
+    <div class="sheet-tools-left">
+      <select class="control sheet-picker" id="studioSheetSelect"></select>
+      <button class="btn small" id="studioNewSheet">＋ Nova ficha</button>
+      <button class="btn small" id="studioDuplicateSheet">⧉ Duplicar</button>
+      <div class="sheet-view-toggle" id="studioViewToggle">
+        <button class="sheet-view-btn active" data-sheet-view="mural">Mural</button>
+        <button class="sheet-view-btn" data-sheet-view="classic">Ficha Clássica</button>
+      </div>
+    </div>
+    <div class="sheet-tools-right">
+      <button class="btn small" id="studioToggleInspector">Ocultar inspetor</button>
+      <button class="btn small creative-toggle" id="studioCreativeToggle">✦ Modo Criativo</button>
+      <button class="btn small" id="studioResetLayout">↺ Layout padrão</button>
+      <button class="btn small" id="studioExportSheets">⇩ Backup</button>
+      <label class="btn small">⇧ Importar<input class="file-input" id="studioImportSheets" type="file" accept="application/json"></label>
+      <button class="btn small danger" id="studioDeleteSheet">Excluir</button>
+    </div>
+  </div>
+
+  <div class="sheet-workspace" id="studioSheetWorkspace">
+    <aside class="panel sheet-sidebar">
+      <div class="panel-header"><div class="panel-title"><h2>Personagens</h2><p>Fichas salvas no navegador.</p></div></div>
+      <div class="sheet-side-body">
+        <div id="studioCharacterList"></div>
+        <div class="side-divider"></div>
+        <p class="section-label">Adicionar container</p>
+        <div class="block-palette" id="studioBlockPalette">
+          <button class="palette-button" data-add-sheet-block="identity"><b>✦</b>Identidade</button>
+          <button class="palette-button" data-add-sheet-block="portrait"><b>◉</b>Retrato</button>
+          <button class="palette-button" data-add-sheet-block="vitals"><b>♥</b>Combate</button>
+          <button class="palette-button" data-add-sheet-block="stats"><b>六</b>Atributos</button>
+          <button class="palette-button" data-add-sheet-block="attacks"><b>⚔</b>Ataques</button>
+          <button class="palette-button" data-add-sheet-block="notes"><b>✎</b>Anotações</button>
+          <button class="palette-button" data-add-sheet-block="inventory"><b>▤</b>Inventário</button>
+          <button class="palette-button" data-add-sheet-block="text"><b>T</b>Texto livre</button>
+        </div>
+        <div class="sheet-note">Os containers só se movem no <b>Modo Criativo</b>. Fora dele, tudo fica travado para jogar sem arrastar a Constituição para outra dimensão.</div>
+      </div>
+    </aside>
+
+    <section class="panel sheet-stage" id="studioSheetStage">
+      <div class="sheet-canvas-wrap"><div class="sheet-canvas" id="studioSheetCanvas"></div></div>
+    </section>
+
+    <aside class="panel sheet-sidebar sheet-inspector">
+      <div class="panel-header"><div class="panel-title"><h2>Inspetor visual</h2><p>Cores, bordas, letras e organização.</p></div></div>
+      <div id="studioInspector"></div>
+    </aside>
+  </div>
+</section>
+
+    <!-- host-only:end -->
+  </main>
+
+  <!-- host-only:start -->
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Editar combatente</h3>
+        <button class="btn icon small" id="closeModalBtn">×</button>
+      </div>
+      <div class="field">
+        <label for="editName">Nome</label>
+        <input class="control" id="editName" maxlength="32" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="editInitiative">Iniciativa</label>
+          <input class="control" id="editInitiative" type="number" min="-20" max="99" />
+        </div>
+        <div class="field">
+          <label for="editType">Categoria</label>
+          <select class="control" id="editType">
+            <option value="player">Jogador</option>
+            <option value="enemy">Inimigo</option>
+            <option value="npc">NPC / Aliado</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="editNotes">Nota rápida</label>
+        <input class="control" id="editNotes" maxlength="70" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="editHp">PV Atual</label>
+          <input class="control" id="editHp" type="number" min="0" />
+        </div>
+        <div class="field">
+          <label for="editHpMax">PV Máx.</label>
+          <input class="control" id="editHpMax" type="number" min="1" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Efeitos do alvo</label>
+        <div class="effect-builder">
+          <input class="control" id="editEffectName" maxlength="24" placeholder="Ex.: Enfeitiçado" />
+          <input class="control" id="editEffectColor" type="color" value="#9a6cff" style="padding:4px" />
+          <button class="btn small violet" id="addEffectBtn" type="button">Adicionar</button>
+        </div>
+        <div class="modal-effect-list" id="editEffectList"></div>
+      </div>
+      <div class="field">
+        <label>Retrato</label>
+        <div class="token-picker">
+          <div class="token-preview" id="editTokenPreview"></div>
+          <div>
+            <label class="btn small violet" for="editTokenInput">Trocar imagem</label>
+            <input class="file-input" id="editTokenInput" type="file" accept="image/*">
+            <button class="btn small" type="button" id="removeEditToken">Remover imagem</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelEditBtn">Cancelar</button>
+        <button class="btn primary" id="saveEditBtn">Salvar alterações</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="modal" id="swapDialog" aria-labelledby="swapTitle">
+    <form id="swapForm">
+      <div class="modal-head"><h3 id="swapTitle">Trocar iniciativa</h3></div>
+      <div class="field">
+        <label for="swapFirst">Primeiro combatente</label>
+        <select class="control" id="swapFirst" required autofocus></select>
+      </div>
+      <div class="field">
+        <label for="swapSecond">Trocar com</label>
+        <select class="control" id="swapSecond" required></select>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="cancelSwapBtn" type="button">Cancelar</button>
+        <button class="btn primary" type="submit">Confirmar troca</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="modal" id="roomAccessDialog" aria-labelledby="roomAccessTitle">
+    <div class="modal-head"><h3 id="roomAccessTitle">Sala online</h3></div>
+    <p class="room-access-note">Na prévia, crie uma sala e copie o convite para testar os envios neste computador.</p>
+    <p class="room-access-note">Para convidar alguém de outra casa, use o link da versão publicada no Firebase.</p>
+    <div class="modal-actions">
+      <button class="btn" type="button" id="closeRoomAccess">Fechar</button>
+      <a class="btn primary" href="http://127.0.0.1:5000/#sala" target="_blank" rel="noopener">Abrir sala de teste ↗</a>
+    </div>
+  </dialog>
+
+  <!-- host-only:end -->
+  <!-- player:initiative -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = 'turnspire.encounter.v1';
+    const playerView = document.documentElement.classList.contains('player-view');
+    const combatListeners = new Set();
+    let playerTargetId = null;
+    const typeLabels = { player: 'Jogador', enemy: 'Inimigo', npc: 'NPC / Aliado' };
+    const healthModes = {
+      healthy: 'Saudável',
+      bloodied: 'Ensanguentado',
+      dying: 'Morrendo',
+      stable: 'Estável',
+      auto: 'Automático por PV'
+    };
+    const defaultEffectColor = '#9a6cff';
+    const conditions = [
+      'Agarrado', 'Amedrontado', 'Atordoado', 'Caído', 'Cego', 'Enfeitiçado', 'Envenenado', 'Exaustão',
+      'Impedido', 'Incapacitado', 'Inconsciente', 'Invisível', 'Paralisado', 'Petrificado', 'Surdo'
+    ];
+
+    const state = {
+      combatants: [],
+      activeId: null,
+      round: 1,
+      turn: 1,
+      tokenDraft: '',
+      editingId: null,
+      editingTokenDraft: '',
+      editingEffectsDraft: []
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const els = {
+      form: $('combatantForm'), name: $('nameInput'), initiative: $('initiativeInput'), type: $('typeInput'), notes: $('notesInput'),
+      hp: $('hpInput'), hpMax: $('hpMaxInput'),
+      tokenInput: $('tokenInput'), tokenPreview: $('tokenPreview'), timeline: $('timeline'), emptyState: $('emptyState'), activeStage: $('activeStage'), activeCard: $('activeCard'),
+      activeToken: $('activeToken'), activeName: $('activeName'), activeMeta: $('activeMeta'), activeVitals: $('activeVitals'), activeEffects: $('activeEffects'), activeNotes: $('activeNotes'), targetPanelBody: $('targetPanelBody'), round: $('roundNumber'),
+      stageSubtitle: $('stageSubtitle'), toast: $('toast'), timelineProgress: $('timelineProgress'),
+      timelineProgressText: $('timelineProgressText'), timelineTrack: $('timelineTrack'), timelineNextRound: $('timelineNextRound'),
+      turnLabel: $('turnLabel'), swapButton: $('swapInitiativeBtn'), swapDialog: $('swapDialog'), swapFirst: $('swapFirst'), swapSecond: $('swapSecond'),
+      modal: $('editModal'), editName: $('editName'), editInitiative: $('editInitiative'), editType: $('editType'), editHp: $('editHp'), editHpMax: $('editHpMax'), editNotes: $('editNotes'),
+      editEffectName: $('editEffectName'), editEffectColor: $('editEffectColor'), editEffectList: $('editEffectList')
+    };
+
+    let turnAnimationTimer = null;
+    let turnFlashTimer = null;
+
+    function uid() {
+      return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    function initials(name) {
+      return name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || '?';
+    }
+
+    function esc(value = '') {
+      return String(value).replace(/[&<>'"]/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[char]));
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function normalizeEffects(effects = []) {
+      if (!Array.isArray(effects)) return [];
+      return effects
+        .filter(effect => effect && String(effect.label || '').trim())
+        .map(effect => ({
+          id: String(effect.id || uid()),
+          label: String(effect.label).trim().slice(0, 24),
+          color: /^#[0-9a-f]{6}$/i.test(effect.color || '') ? effect.color : defaultEffectColor
+        }));
+    }
+
+    function normalizeCombatant(person) {
+      const hpMax = Number(person.hpMax);
+      const hp = Number(person.hp);
+      const normalizedMax = Number.isFinite(hpMax) && hpMax > 0 ? Math.round(hpMax) : 0;
+      const normalizedHp = normalizedMax ? clamp(Math.round(Number.isFinite(hp) ? hp : normalizedMax), 0, normalizedMax) : Math.max(0, Math.round(Number.isFinite(hp) ? hp : 0));
+      return {
+        ...person,
+        hp: normalizedHp,
+        hpMax: normalizedMax,
+        healthStatus: typeof person.healthStatus === 'string' && Object.hasOwn(healthModes, person.healthStatus) ? person.healthStatus : 'healthy',
+        effects: normalizeEffects(person.effects)
+      };
+    }
+
+    function effectChipMarkup(effect, removable = false) {
+      return `<span class="effect-chip${removable ? '' : ' small'}" style="--chip-color:${effect.color}">${esc(effect.label)}${removable ? `<button type="button" data-remove-effect="${esc(effect.id)}" aria-label="Remover ${esc(effect.label)}">×</button>` : ''}</span>`;
+    }
+
+    function activeEffectsMarkup(effects, removable = false) {
+      return effects.length ? effects.map(effect => effectChipMarkup(effect, removable)).join('') : '<span class="meta-pill">Sem efeitos ativos</span>';
+    }
+
+    function makeEffect(label, color = defaultEffectColor) {
+      return { id: uid(), label: label.slice(0, 24), color };
+    }
+
+    function conditionKey(label) {
+      return label.normalize('NFC').toLocaleLowerCase('pt-BR');
+    }
+
+    function hpRatio(person) {
+      if (!person.hpMax) return 0;
+      return clamp((person.hp / person.hpMax) * 100, 0, 100);
+    }
+
+    function currentHealth(person) {
+      if (person.healthStatus !== 'auto') return person.healthStatus;
+      if (!person.hpMax) return '';
+      if (person.hp === 0) return 'dying';
+      return person.hp * 2 < person.hpMax ? 'bloodied' : 'healthy';
+    }
+
+    function healthBadgeMarkup(status) {
+      return status ? `<span class="health-badge" data-health="${status}">${healthModes[status]}</span>` : '';
+    }
+
+    function healthOptionsMarkup(person) {
+      return Object.entries(healthModes).map(([mode, label]) => {
+        const disabled = mode === 'auto' && !person.hpMax ? ' disabled title="Defina o PV máximo para usar o cálculo"' : '';
+        return `<button type="button" class="btn small" data-set-health="${mode}" data-health="${mode}" aria-pressed="${person.healthStatus === mode}"${disabled}>${label}</button>`;
+      }).join('');
+    }
+
+    function initiativeTieBreak(person) {
+      return Number(person.initiativeTieBreak ?? person.createdAt) || 0;
+    }
+
+    function sortCombatants() {
+      state.combatants.sort((a, b) => b.initiative - a.initiative || initiativeTieBreak(a) - initiativeTieBreak(b));
+    }
+
+    function encounterData() {
+      return { combatants: state.combatants, activeId: state.activeId, round: state.round, turn: state.turn };
+    }
+
+    function restoreEncounter(data) {
+      if (!Array.isArray(data.combatants)) throw new Error('Formato inválido');
+      state.combatants = data.combatants.map(normalizeCombatant);
+      sortCombatants();
+      state.activeId = data.activeId;
+      if (!current()) state.activeId = state.combatants[0]?.id ?? null;
+      const round = Number(data.round);
+      state.round = state.combatants.length && Number.isSafeInteger(round) && round > 0 ? round : 1;
+      const turn = Number(data.turn);
+      const legacyTurn = (state.round - 1) * state.combatants.length + Math.max(0, activeIndex()) + 1;
+      state.turn = state.combatants.length && Number.isSafeInteger(turn) && turn > 0 ? turn : legacyTurn;
+    }
+
+    function save() {
+      if (playerView) return;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(encounterData())); }
+      catch (error) { console.warn('Não foi possível salvar o encontro.', error); }
+      for (const listener of combatListeners) listener();
+    }
+
+    function load() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (parsed) restoreEncounter(parsed);
+      } catch (error) {
+        console.warn('Não foi possível carregar o encontro.', error);
+      }
+    }
+
+    function tokenMarkup(person, large = false) {
+      if (person.token) return `<img src="${esc(person.token)}" alt="Token de ${esc(person.name)}">`;
+      return `<span>${esc(initials(person.name))}</span>`;
+    }
+
+    function activeIndex() {
+      return state.combatants.findIndex(person => person.id === state.activeId);
+    }
+
+    function current() {
+      return state.combatants.find(person => person.id === state.activeId) || null;
+    }
+
+    function render() {
+      if (!playerView) sortCombatants();
+      if (state.combatants.length && !current()) state.activeId = state.combatants[0].id;
+      if (!state.combatants.length) state.activeId = null;
+
+      els.round.textContent = state.round;
+      els.turnLabel.textContent = `Turno ${state.turn}`;
+      if (els.swapButton) els.swapButton.disabled = state.combatants.length < 2;
+
+      renderTimeline();
+      renderActive();
+      renderTargetPanel();
+      save();
+    }
+
+    function animateTurnChange() {
+      if (!state.activeId) return;
+      els.activeStage.classList.remove('turn-shift');
+      els.activeCard.classList.remove('turn-shift');
+      void els.activeCard.offsetWidth;
+      els.activeStage.classList.add('turn-shift');
+      els.activeCard.classList.add('turn-shift');
+      const activeItem = els.timeline.querySelector('.turn-item.active');
+      if (activeItem) {
+        activeItem.classList.remove('turn-flash');
+        void activeItem.offsetWidth;
+        activeItem.classList.add('turn-flash');
+        if (!playerView || playerTargetId === null) revealTimelineRow(activeItem);
+      }
+      clearTimeout(turnAnimationTimer);
+      clearTimeout(turnFlashTimer);
+      turnAnimationTimer = setTimeout(() => {
+        els.activeStage.classList.remove('turn-shift');
+        els.activeCard.classList.remove('turn-shift');
+      }, 700);
+      turnFlashTimer = setTimeout(() => activeItem?.classList.remove('turn-flash'), 700);
+    }
+
+    function revealTimelineRow(item) {
+      const list = els.timeline.getBoundingClientRect();
+      const row = item.getBoundingClientRect();
+      if (row.top < list.top + 8 || row.height > list.height - 16) {
+        els.timeline.scrollBy(0, row.top - list.top - 8);
+      } else if (row.bottom > list.bottom - 8) {
+        els.timeline.scrollBy(0, row.bottom - list.bottom + 8);
+      }
+    }
+
+    function setTokenPreview(source = '') {
+      state.tokenDraft = source;
+      els.tokenPreview.innerHTML = source ? `<img src="${source}" alt="Prévia do token">` : `<span>${esc(initials(els.name.value))}</span>`;
+    }
+
+    function notify(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      clearTimeout(notify.timer);
+      notify.timer = setTimeout(() => els.toast.classList.remove('show'), 1900);
+    }
+
+    function goToTurn(index, turnChange, roundChange = 0) {
+      state.turn = Math.max(1, state.turn + turnChange);
+      state.round += roundChange;
+      state.activeId = state.combatants[index].id;
+      render();
+      animateTurnChange();
+    }
+
+    function moveTurn(direction) {
+      const count = state.combatants.length;
+      if (!count) return notify('Adicione alguém à iniciativa primeiro.');
+      const idx = activeIndex();
+      if (direction < 0 && (state.turn === 1 || (idx === 0 && state.round === 1))) return;
+
+      const next = idx + direction;
+      const roundChange = next === count ? 1 : next < 0 ? -1 : 0;
+      goToTurn((next + count) % count, direction, roundChange);
+    }
+
+    function newRound() {
+      if (!state.combatants.length) return notify('A arena ainda está vazia.');
+      goToTurn(0, state.combatants.length - activeIndex(), 1);
+      notify(`Rodada ${state.round} iniciada.`);
+    }
+
+    function removeActive() {
+      const person = current();
+      if (!person) return notify('Nenhum combatente ativo.');
+      const idx = activeIndex();
+      state.combatants = state.combatants.filter(p => p.id !== person.id);
+      state.activeId = state.combatants[Math.min(idx, state.combatants.length - 1)]?.id || null;
+      if (!state.combatants.length) {
+        state.turn = 1;
+        state.round = 1;
+      }
+      render();
+      notify(`${person.name} saiu da iniciativa.`);
+    }
+
+    function swapOptions(excludeId) {
+      return state.combatants.flatMap((person, index) => person.id === excludeId ? [] : [
+        new Option(`${index + 1}. ${person.name} · Iniciativa ${person.initiative}`, person.id)
+      ]);
+    }
+
+    function updateSwapChoices() {
+      const previousChoice = els.swapSecond.value;
+      els.swapSecond.replaceChildren(new Option('Selecione um combatente', ''), ...swapOptions(els.swapFirst.value));
+      if ([...els.swapSecond.options].some(option => option.value === previousChoice)) els.swapSecond.value = previousChoice;
+    }
+
+    function openInitiativeSwap() {
+      els.swapFirst.replaceChildren(...swapOptions());
+      els.swapFirst.value = state.activeId;
+      els.swapSecond.value = '';
+      updateSwapChoices();
+      els.swapDialog.showModal();
+    }
+
+    function swapInitiative(event) {
+      event.preventDefault();
+      const firstIndex = state.combatants.findIndex(person => person.id === els.swapFirst.value);
+      const secondIndex = state.combatants.findIndex(person => person.id === els.swapSecond.value);
+      if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) return;
+
+      const turnIndex = activeIndex();
+      const first = state.combatants[firstIndex];
+      const second = state.combatants[secondIndex];
+      [first.initiative, second.initiative] = [second.initiative, first.initiative];
+      [first.initiativeTieBreak, second.initiativeTieBreak] = [initiativeTieBreak(second), initiativeTieBreak(first)];
+      [state.combatants[firstIndex], state.combatants[secondIndex]] = [second, first];
+      state.activeId = state.combatants[turnIndex].id;
+      els.swapDialog.close();
+      render();
+      notify(`${first.name} e ${second.name} trocaram de iniciativa.`);
+    }
+
+    function renderTimeline() {
+      const count = state.combatants.length;
+      els.timelineProgress.hidden = !count;
+      if (!count) {
+        els.timeline.innerHTML = `<div class="timeline-empty">${playerView ? 'A ordem aparecerá quando o mestre adicionar combatentes.' : 'A ordem aparecerá aqui.<br>Comece adicionando um aventureiro ou criatura.'}</div>`;
+        return;
+      }
+      const idx = activeIndex();
+      els.timelineProgressText.textContent = `${idx}/${count} concluídos`;
+      els.timelineTrack.style.setProperty('--finished-width', `${idx / count * 100}%`);
+      els.timelineTrack.style.setProperty('--current-width', `${100 / count}%`);
+      els.timelineNextRound.hidden = count === 1 || idx !== count - 1;
+      els.timelineNextRound.textContent = `Próxima rodada começa com ${state.combatants[0].name}.`;
+      const rows = state.combatants.map((person, index) => {
+        const health = currentHealth(person);
+        const phase = index === idx ? 'active' : index < idx ? 'finished' : index === idx + 1 ? 'up-next' : '';
+        const phaseLabel = { active: 'Em turno', finished: 'Já agiu', 'up-next': 'A seguir' }[phase];
+        return `
+          <article class="turn-item ${phase}" data-id="${esc(person.id)}" data-health="${health}">
+            <span class="turn-position" aria-label="Posição ${index + 1}">${index + 1}</span>
+            <div class="turn-token">${tokenMarkup(person)}</div>
+            <div class="turn-info">
+              ${phaseLabel ? `<span class="turn-phase">${phaseLabel}</span>` : ''}
+              <strong><button class="turn-name" type="button"${phase === 'active' ? ' aria-current="step"' : ''}>${esc(person.name)}</button></strong>
+              <div class="turn-sub">
+                <span class="type-dot ${person.type}"></span>${typeLabels[person.type]}
+                ${person.hpMax ? `<span class="turn-hp">PV ${person.hp}/${person.hpMax}</span>` : ''}
+                ${!playerView && person.notes ? `<span>· ${esc(person.notes)}</span>` : ''}
+              </div>
+            </div>
+            <div class="initiative-box"><span>Inic.</span><b>${person.initiative}</b></div>
+            <div class="turn-health-picker">
+              ${playerView ? healthBadgeMarkup(health) : `<details name="turn-health">
+                <summary class="health-badge" data-health="${health}" title="Alterar estado de ${esc(person.name)}">${healthModes[health] || 'Estado do alvo'}</summary>
+                <div class="condition-buttons health-status-buttons" role="group" aria-label="Estado de ${esc(person.name)}">${healthOptionsMarkup(person)}</div>
+              </details>`}
+              ${person.effects.length ? `<div class="turn-effects">${person.effects.map(effect => effectChipMarkup(effect)).join('')}</div>` : ''}
+            </div>
+            ${playerView ? '' : `<button class="mini-action" type="button" data-edit="${esc(person.id)}" title="Editar ${esc(person.name)}" aria-label="Editar ${esc(person.name)}">✎</button>`}
+          </article>`;
+      }).join('');
+      els.timeline.innerHTML = `<div class="timeline-queue">${rows}</div>`;
+    }
+
+    function renderActive() {
+      const person = current();
+      if (!person) {
+        els.emptyState.classList.remove('hidden');
+        els.activeCard.classList.add('hidden');
+        els.stageSubtitle.textContent = playerView ? 'Aguardando o mestre iniciar o encontro.' : 'Adicione combatentes para iniciar o encontro.';
+        return;
+      }
+      els.emptyState.classList.add('hidden');
+      els.activeCard.classList.remove('hidden');
+      els.activeToken.innerHTML = tokenMarkup(person, true);
+      els.activeName.textContent = person.name;
+      els.activeMeta.innerHTML = `
+        <span class="meta-pill type-${person.type}">${typeLabels[person.type]}</span>
+        <span class="meta-pill">Iniciativa <b>${person.initiative}</b></span>
+        <span class="meta-pill">Posição <b>${activeIndex() + 1}/${state.combatants.length}</b></span>`;
+      renderActiveHealth(person);
+      els.activeEffects.innerHTML = activeEffectsMarkup(person.effects);
+      if (els.activeNotes) els.activeNotes.textContent = person.notes || 'Nenhuma anotação para este turno.';
+      const next = state.combatants[(activeIndex() + 1) % state.combatants.length];
+      els.stageSubtitle.textContent = next && next.id !== person.id ? `A seguir: ${next.name}` : 'Último combatente da ordem.';
+    }
+
+    function renderActiveHealth(person) {
+      const { hp, hpMax } = person;
+      const health = currentHealth(person);
+      els.activeCard.dataset.health = health;
+      els.activeVitals.dataset.health = health;
+      if (playerView) {
+        els.activeVitals.innerHTML = (hpMax ? `<div class="hp-head"><span>Pontos de vida</span><strong>${hp}/${hpMax}</strong></div>${hpMeter(person)}` : '') + healthBadgeMarkup(health);
+        return;
+      }
+      els.activeVitals.innerHTML = `
+        <div class="hp-head">
+          <span>Pontos de vida</span>
+          <div class="hp-values">
+            <input class="hp-inline-input" type="number" min="0" ${hpMax ? `max="${hpMax}"` : ''} value="${hp}" data-active-hp="hp" aria-label="PV atuais">
+            <span>/</span>
+            <input class="hp-inline-input" type="number" min="1" value="${hpMax || ''}" data-active-hp="hpMax" placeholder="máx" aria-label="PV máximos">
+          </div>
+        </div>
+        ${hpMeter(person)}
+        <div class="hp-caption">${hpMax ? `${hp} de ${hpMax} PV disponíveis` : 'Defina o PV máximo para ativar a barra do alvo.'}</div>
+        ${healthBadgeMarkup(health)}`;
+    }
+
+    function hpMeter(person) {
+      return person.hpMax ? `<div class="hp-meter"><div class="hp-fill" style="width:${hpRatio(person)}%"></div></div>` : '';
+    }
+
+    function renderTargetPanel() {
+      const pinned = playerView && state.combatants.find(combatant => combatant.id === playerTargetId);
+      const person = pinned || current();
+      if (!person) {
+        els.targetPanelBody.innerHTML = `<div class="target-empty">${playerView ? 'Os detalhes aparecem quando houver combatentes na fila.' : 'Adicione um combatente para ver seus pontos de vida e aplicar condições.'}</div>`;
+        return;
+      }
+      els.targetPanelBody.innerHTML = `
+        <section class="target-hero">
+          <div class="target-token">${tokenMarkup(person)}</div>
+          <h3 class="target-name">${esc(person.name)}</h3>
+          <div class="target-meta">
+            <span class="meta-pill type-${person.type}">${typeLabels[person.type]}</span>
+            ${person.id === state.activeId ? `<span class="meta-pill">Turno <b>${state.turn}</b></span>` : ''}
+          </div>
+        </section>
+        <section class="target-card health-vitals" id="targetHealth">
+          <div class="health-heading">
+            <h3 id="targetHealthTitle">Estado do alvo</h3>
+            <div id="targetHealthBadge" aria-live="polite"></div>
+          </div>
+          ${playerView ? '' : `<div class="condition-buttons health-status-buttons" role="group" aria-labelledby="targetHealthTitle">
+            ${healthOptionsMarkup(person)}
+          </div>`}
+          ${person.hpMax || person.hp ? `<div class="target-hp-value">
+            <strong>${person.hp}${person.hpMax ? `/${person.hpMax}` : ''}</strong>
+            <span>${person.hpMax ? `${Math.round(hpRatio(person))}% dos PV` : 'PV sem máximo'}</span>
+          </div>` : ''}
+          ${hpMeter(person)}
+        </section>
+        <section class="target-card">
+          <h3 id="targetConditionsTitle">Condições</h3>
+          <div class="target-effects" id="targetEffects" aria-live="polite"></div>
+          ${playerView ? '' : `<div class="condition-buttons" role="group" aria-labelledby="targetConditionsTitle">
+            ${conditions.map(label => `<button type="button" class="btn small" data-condition="${label}" aria-pressed="false">${label}</button>`).join('')}
+          </div>
+          <details class="target-custom-effect">
+            <summary>Efeito personalizado</summary>
+            <form id="targetEffectForm">
+              <label for="targetEffectName">Nome do efeito</label>
+              <input class="control" id="targetEffectName" name="label" maxlength="24" placeholder="Ex.: Marcado pela magia" required>
+              <div class="target-effect-actions">
+                <input class="control" type="color" name="color" value="${defaultEffectColor}" aria-label="Cor do efeito">
+                <button class="btn small violet" type="submit">Adicionar</button>
+              </div>
+            </form>
+          </details>`}
+        </section>
+        <section class="target-card">
+          <h3>Leitura Rápida</h3>
+          <div class="target-stat-grid">
+            <div class="target-stat"><span>Iniciativa</span><strong>${person.initiative}</strong></div>
+            <div class="target-stat"><span>Categoria</span><strong>${typeLabels[person.type]}</strong></div>
+          </div>
+        </section>
+        ${playerView ? '' : `<section class="target-card">
+          <h3>Notas</h3>
+          <p class="target-notes">${person.notes ? esc(person.notes) : 'Nenhuma anotação para este alvo.'}</p>
+        </section>`}`;
+      renderTargetHealth(person);
+      renderTargetEffects(person);
+    }
+
+    function renderTargetHealth(person) {
+      const health = currentHealth(person);
+      const panel = $('targetHealth');
+      panel.dataset.health = health;
+      els.targetPanelBody.querySelector('.target-hero').dataset.health = health;
+      $('targetHealthBadge').innerHTML = healthBadgeMarkup(health);
+      for (const button of panel.querySelectorAll('[data-set-health]')) {
+        button.setAttribute('aria-pressed', button.dataset.setHealth === person.healthStatus);
+      }
+    }
+
+    function setCombatantHealth(person, mode) {
+      person.healthStatus = mode;
+      if (person.id === state.activeId) {
+        renderActiveHealth(person);
+        renderTargetHealth(person);
+      }
+      renderTimeline();
+      save();
+    }
+
+    function renderTargetEffects(person) {
+      $('targetEffects').innerHTML = activeEffectsMarkup(person.effects, !playerView);
+      if (playerView) return;
+      const active = new Set(person.effects.map(effect => conditionKey(effect.label)));
+      for (const button of els.targetPanelBody.querySelectorAll('[data-condition]')) {
+        button.setAttribute('aria-pressed', active.has(conditionKey(button.dataset.condition)));
+      }
+    }
+
+    function updateTargetEffects(person) {
+      renderTargetEffects(person);
+      els.activeEffects.innerHTML = activeEffectsMarkup(person.effects);
+      renderTimeline();
+      save();
+    }
+
+    function addCombatant({ id = uid(), name, initiative, type, notes, hp, hpMax, token = '', effects = [] }) {
+      const createdAt = state.combatants.reduce((next, person) => Math.max(next, initiativeTieBreak(person) + 1), Date.now());
+      state.combatants.push(normalizeCombatant({
+        id,
+        name: name.trim(),
+        initiative: Number(initiative),
+        type,
+        notes: notes.trim(),
+        token,
+        hp,
+        hpMax,
+        effects,
+        createdAt
+      }));
+      sortCombatants();
+      if (state.turn === 1) state.activeId = state.combatants[0].id;
+      render();
+    }
+
+    function renderEditEffects() {
+      els.editEffectList.innerHTML = state.editingEffectsDraft.length
+        ? state.editingEffectsDraft.map(effect => effectChipMarkup(effect, true)).join('')
+        : '<span class="meta-pill">Nenhum efeito adicionado</span>';
+    }
+
+    function addEffectDraft() {
+      const label = els.editEffectName.value.trim();
+      if (!label) return;
+      state.editingEffectsDraft.push(makeEffect(label, els.editEffectColor.value || defaultEffectColor));
+      els.editEffectName.value = '';
+      renderEditEffects();
+    }
+
+    function openEdit(id = state.activeId) {
+      const person = state.combatants.find(p => p.id === id);
+      if (!person) return notify('Nenhum combatente selecionado.');
+      state.editingId = person.id;
+      state.editingEffectsDraft = normalizeEffects(person.effects);
+      els.editName.value = person.name;
+      els.editInitiative.value = person.initiative;
+      els.editType.value = person.type;
+      els.editHp.value = person.hp;
+      els.editHpMax.value = person.hpMax || '';
+      els.editNotes.value = person.notes;
+      state.editingTokenDraft = person.token || '';
+      $('editTokenInput').value = '';
+      $('editTokenPreview').innerHTML = tokenMarkup(person);
+      $('saveEditBtn').disabled = false;
+      els.editEffectName.value = '';
+      els.editEffectColor.value = defaultEffectColor;
+      renderEditEffects();
+      els.modal.classList.add('open');
+      setTimeout(() => els.editName.focus(), 20);
+    }
+
+    function closeEdit() {
+      state.editingId = null;
+      $('editTokenInput').value = '';
+      state.editingEffectsDraft = [];
+      els.modal.classList.remove('open');
+    }
+
+    function readToken(input, onRead, onLoading = () => {}) {
+      const file = input.files?.[0];
+      if (!file) return onLoading(false);
+      if (!file.type.startsWith('image/') || file.size > 2.5 * 1024 * 1024) {
+        input.value = '';
+        onLoading(false);
+        return notify('Use uma imagem de até 2,5 MB.');
+      }
+      const reader = new FileReader();
+      const currentUpload = () => input.files?.[0] === file;
+      onLoading(true);
+      reader.onload = () => { if (currentUpload()) onRead(reader.result); };
+      reader.onerror = () => { if (currentUpload()) notify('Não foi possível abrir a imagem.'); };
+      reader.onloadend = () => { if (currentUpload()) onLoading(false); };
+      reader.readAsDataURL(file);
+    }
+
+    function initializeMaster() {
+      els.form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!els.name.value.trim()) return;
+        addCombatant({
+          name: els.name.value,
+          initiative: els.initiative.value,
+          type: els.type.value,
+          notes: els.notes.value,
+          hp: els.hp.value,
+          hpMax: els.hpMax.value,
+          token: state.tokenDraft
+        });
+        const addedName = els.name.value.trim();
+        els.form.reset();
+        els.initiative.value = 10;
+        els.type.value = 'player';
+        els.hp.value = '';
+        els.hpMax.value = '';
+        setTokenPreview('');
+        els.name.focus();
+        notify(`${addedName} entrou na ordem.`);
+      });
+
+      els.name.addEventListener('input', () => { if (!state.tokenDraft) setTokenPreview(''); });
+      els.tokenInput.addEventListener('change', () => readToken(els.tokenInput, setTokenPreview));
+
+      document.querySelectorAll('.preset').forEach(button => {
+        button.addEventListener('click', () => {
+          els.name.value = button.dataset.preset;
+          els.type.value = button.dataset.type;
+          els.initiative.focus();
+          setTokenPreview('');
+        });
+      });
+
+      els.timeline.addEventListener('click', (event) => {
+        const edit = event.target.closest('[data-edit]');
+        if (edit) { event.stopPropagation(); return openEdit(edit.dataset.edit); }
+        const item = event.target.closest('.turn-item');
+        if (!item) return;
+        const index = state.combatants.findIndex(person => person.id === item.dataset.id);
+        if (index < 0) return;
+
+        const option = event.target.closest('[data-set-health]');
+        if (option) {
+          const restoreFocus = document.activeElement === option;
+          setCombatantHealth(state.combatants[index], option.dataset.setHealth);
+          if (restoreFocus) els.timeline.querySelectorAll('.turn-item')[index].querySelector('summary').focus({ preventScroll: true });
+          return;
+        }
+        if (event.target.closest('.turn-health-picker details')) return;
+
+        const restoreFocus = event.target.closest('.turn-name') === document.activeElement;
+        goToTurn(index, index - activeIndex());
+        if (restoreFocus) els.timeline.querySelector('.turn-item.active .turn-name').focus({ preventScroll: true });
+      });
+      els.timeline.addEventListener('toggle', (event) => {
+        if (event.target.open) revealTimelineRow(event.target.closest('.turn-item'));
+      }, true);
+
+      els.activeCard.addEventListener('change', (event) => {
+        const person = current();
+        const field = event.target.dataset.activeHp;
+        if (!person || !field) return;
+        person[field] = Number(event.target.value) || 0;
+        Object.assign(person, normalizeCombatant(person));
+        render();
+      });
+
+      els.targetPanelBody.addEventListener('click', (event) => {
+        const person = current();
+        if (!person) return;
+        const health = event.target.closest('[data-set-health]');
+        if (health) return setCombatantHealth(person, health.dataset.setHealth);
+        const condition = event.target.closest('[data-condition]');
+        if (condition) {
+          const label = condition.dataset.condition;
+          const key = conditionKey(label);
+          const otherEffects = person.effects.filter(effect => conditionKey(effect.label) !== key);
+          person.effects = otherEffects.length === person.effects.length
+            ? [...otherEffects, makeEffect(label, '#f1bd62')]
+            : otherEffects;
+          updateTargetEffects(person);
+          return;
+        }
+
+        const remove = event.target.closest('[data-remove-effect]');
+        if (!remove) return;
+        const restoreFocus = remove === document.activeElement;
+        person.effects = person.effects.filter(effect => effect.id !== remove.dataset.removeEffect);
+        updateTargetEffects(person);
+        if (restoreFocus) {
+          const next = $('targetEffects').querySelector('button') || els.targetPanelBody.querySelector('[data-condition]');
+          next.focus({ preventScroll: true });
+        }
+      });
+
+      els.targetPanelBody.addEventListener('submit', (event) => {
+        if (event.target.id !== 'targetEffectForm') return;
+        event.preventDefault();
+        const person = current();
+        const fields = new FormData(event.target);
+        const label = fields.get('label').trim();
+        if (!person || !label) return;
+        person.effects.push(makeEffect(label, fields.get('color')));
+        updateTargetEffects(person);
+        const nameInput = $('targetEffectName');
+        nameInput.value = '';
+        nameInput.focus();
+      });
+
+      $('nextBtn').addEventListener('click', () => moveTurn(1));
+      $('prevBtn').addEventListener('click', () => moveTurn(-1));
+      $('newRoundBtn').addEventListener('click', newRound);
+      els.swapButton.addEventListener('click', openInitiativeSwap);
+      els.swapFirst.addEventListener('change', updateSwapChoices);
+      $('swapForm').addEventListener('submit', swapInitiative);
+      $('cancelSwapBtn').addEventListener('click', () => els.swapDialog.close());
+      $('editActiveBtn').addEventListener('click', () => openEdit());
+      $('removeActiveBtn').addEventListener('click', removeActive);
+      $('sortBtn').addEventListener('click', () => { sortCombatants(); render(); notify('Iniciativa reordenada.'); });
+
+      $('clearBtn').addEventListener('click', () => {
+        if (!state.combatants.length || confirm('Limpar todo o encontro atual?')) {
+          restoreEncounter({ combatants: [] });
+          render();
+          notify('Encontro limpo.');
+        }
+      });
+
+      $('closeModalBtn').addEventListener('click', closeEdit);
+      $('cancelEditBtn').addEventListener('click', closeEdit);
+      $('addEffectBtn').addEventListener('click', addEffectDraft);
+      const editToken = $('editTokenInput');
+      const previewEditToken = (token) => {
+        state.editingTokenDraft = token;
+        $('editTokenPreview').innerHTML = tokenMarkup({ name: els.editName.value, token });
+      };
+      editToken.addEventListener('change', () => readToken(editToken, previewEditToken, loading => { $('saveEditBtn').disabled = loading; }));
+      $('removeEditToken').addEventListener('click', () => {
+        editToken.value = '';
+        $('saveEditBtn').disabled = false;
+        previewEditToken('');
+      });
+      els.modal.addEventListener('click', (event) => { if (event.target === els.modal) closeEdit(); });
+      els.editEffectList.addEventListener('click', (event) => {
+        const remove = event.target.closest('[data-remove-effect]');
+        if (!remove) return;
+        state.editingEffectsDraft = state.editingEffectsDraft.filter(effect => effect.id !== remove.dataset.removeEffect);
+        renderEditEffects();
+      });
+      $('saveEditBtn').addEventListener('click', () => {
+        const person = state.combatants.find(p => p.id === state.editingId);
+        if (!person || !els.editName.value.trim()) return;
+        person.name = els.editName.value.trim();
+        person.initiative = Number(els.editInitiative.value);
+        person.type = els.editType.value;
+        person.hp = Number(els.editHp.value) || 0;
+        person.hpMax = Number(els.editHpMax.value) || 0;
+        person.notes = els.editNotes.value.trim();
+        person.token = state.editingTokenDraft;
+        person.effects = normalizeEffects(state.editingEffectsDraft);
+        Object.assign(person, normalizeCombatant(person));
+        sortCombatants();
+        if (state.turn === 1) state.activeId = state.combatants[0].id;
+        closeEdit();
+        render();
+        notify('Combatente atualizado.');
+      });
+
+      $('exportBtn').addEventListener('click', () => {
+        const data = JSON.stringify({ version: 2, name: 'Encontro Turnspire', ...encounterData() }, null, 2);
+        const blob = new Blob([data], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `turnspire-encontro-${new Date().toISOString().slice(0,10)}.json`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        notify('Encontro exportado.');
+      });
+
+      $('importInput').addEventListener('change', () => {
+        const file = $('importInput').files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            restoreEncounter(JSON.parse(reader.result));
+            render();
+            notify('Encontro importado.');
+          } catch { notify('Arquivo de encontro inválido.'); }
+        };
+        reader.readAsText(file);
+        $('importInput').value = '';
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if ($('turnspireRoomDialog')?.open || $('roomAccessDialog').open) return;
+        if (els.swapDialog.open) return;
+        const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
+        const sheetsVisible = !!$('sheetStudio') && !$('sheetStudio').classList.contains('hidden');
+        if (els.modal.classList.contains('open')) {
+          if (event.key === 'Escape') closeEdit();
+          return;
+        }
+        if (sheetsVisible) return;
+        if (typing) return;
+        const focused = document.activeElement;
+        if (event.key === 'Escape') {
+          const picker = focused.closest('.turn-health-picker details[open]');
+          if (picker) {
+            picker.open = false;
+            picker.querySelector('summary').focus({ preventScroll: true });
+          }
+        }
+        if (event.code === 'Space' && (focused === els.swapButton || els.targetPanelBody.contains(focused) || els.timeline.contains(focused))) return;
+        if (event.code === 'Space' || event.key === 'ArrowRight') { event.preventDefault(); moveTurn(1); }
+        if (event.key === 'ArrowLeft') { event.preventDefault(); moveTurn(-1); }
+        if (event.key.toLowerCase() === 'n') newRound();
+      });
+
+      load();
+      setTokenPreview('');
+      render();
+
+      const roomHost = $('openRoomHost');
+      const hostedRoom = /\.(web\.app|firebaseapp\.com)$/.test(location.hostname);
+      const roomEmulator = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port === '5000';
+      if (hostedRoom || roomEmulator) {
+        const stylesheet = document.createElement('link');
+        stylesheet.rel = 'stylesheet';
+        stylesheet.href = './salas.css';
+        document.head.append(stylesheet);
+        roomHost.classList.remove('hidden');
+        const roomCombatantId = (room, id) => `sala-${room}-${id}`;
+        const contains = (room, id) => state.combatants.some(person => person.id === roomCombatantId(room, id));
+        let hostReady;
+        function loadRoomHost() {
+          hostReady ??= import('./room-host.mjs').then(({ initializeHost }) => initializeHost(roomHost, {
+              contains,
+              snapshot: encounterData,
+              health: currentHealth,
+              report: notify,
+              onChange(listener) {
+                combatListeners.add(listener);
+                return () => combatListeners.delete(listener);
+              },
+              insert(room, entry) {
+                if (contains(room, entry.id)) return;
+                addCombatant({
+                  id: roomCombatantId(room, entry.id), name: entry.name, initiative: entry.total,
+                  type: 'player', notes: '', hp: '', hpMax: '',
+                });
+                notify(`${entry.name} entrou na iniciativa.`);
+              },
+          })).catch(error => {
+            hostReady = undefined;
+            throw error;
+          });
+          return hostReady;
+        }
+        const reportLoadFailure = () => notify('Não foi possível abrir a sala online. Tente novamente.');
+        roomHost.addEventListener('click', () => {
+          loadRoomHost().then(openDialog => openDialog()).catch(reportLoadFailure);
+        });
+        if (roomEmulator && location.hash === '#sala') roomHost.click();
+        else if (Object.keys(localStorage).some(key => key.startsWith('turnspire.room.host.'))) {
+          loadRoomHost().catch(reportLoadFailure);
+        }
+      } else if (location.protocol === 'file:') {
+        const accessDialog = $('roomAccessDialog');
+        roomHost.classList.remove('hidden');
+        roomHost.addEventListener('click', () => accessDialog.showModal());
+        $('closeRoomAccess').addEventListener('click', () => accessDialog.close());
+      }
+    }
+
+    function initializePlayerView() {
+      $('stageEmptyMessage').textContent = 'Os combatentes e turnos aparecem aqui assim que o mestre atualizar o encontro.';
+      $('timelineHint').textContent = 'Selecione um combatente para consultar a ficha do alvo.';
+      $('targetHint').textContent = 'Informações públicas do combatente selecionado.';
+      const follow = $('followPlayerTurn');
+      function updateSelection() {
+        follow.hidden = playerTargetId === null;
+        for (const row of els.timeline.querySelectorAll('.turn-item')) {
+          const selected = row.dataset.id === playerTargetId;
+          row.classList.toggle('selected', selected);
+          row.querySelector('.turn-name').setAttribute('aria-pressed', selected);
+        }
+      }
+      els.timeline.addEventListener('click', event => {
+        const row = event.target.closest('.turn-item');
+        if (!row) return;
+        playerTargetId = row.dataset.id;
+        updateSelection();
+        renderTargetPanel();
+      });
+      follow.addEventListener('click', () => {
+        playerTargetId = null;
+        updateSelection();
+        renderTargetPanel();
+        els.timeline.querySelector('.turn-item.active .turn-name')?.focus({ preventScroll: true });
+      });
+      function receiveCombat(encounter) {
+        const turnChanged = state.activeId !== encounter.activeId || state.turn !== encounter.turn || state.round !== encounter.round;
+        state.combatants = encounter.combatants.map(person => ({ ...normalizeCombatant(person), healthStatus: person.healthStatus }));
+        state.activeId = encounter.activeId;
+        state.turn = encounter.turn;
+        state.round = encounter.round;
+        if (!state.combatants.some(person => person.id === playerTargetId)) playerTargetId = null;
+        render();
+        updateSelection();
+        if (turnChanged) animateTurnChange();
+      }
+      render();
+      import('./room-player.mjs').then(({ initializePlayer }) => initializePlayer(receiveCombat)).catch(() => {
+        $('playerRoomStatus').textContent = 'Não foi possível carregar a sala. Recarregue a página.';
+      });
+    }
+
+    if (playerView) initializePlayerView();
+    else initializeMaster();
+  </script>
+<!-- host-only:start -->
+<script>
+(function(){
+  'use strict';
+  const KEY='turnspire.sheets.v1';
+  const $s=id=>document.getElementById(id);
+  const labels={str:'FOR',dex:'DES',con:'CON',int:'INT',wis:'SAB',cha:'CAR'};
+  const types={identity:['Identidade',500,170],portrait:['Retrato',230,300],vitals:['Combate',500,170],stats:['Atributos',400,285],attacks:['Ataques',470,290],notes:['Anotações',450,260],inventory:['Inventário',400,250],text:['Texto livre',340,220]};
+  const saveDefs=[['str','Força'],['dex','Destreza'],['con','Constituição'],['int','Inteligência'],['wis','Sabedoria'],['cha','Carisma']];
+  const skillDefs=[{key:'acrobatics',label:'Acrobacia',stat:'dex'},{key:'animalHandling',label:'Adestrar',stat:'wis'},{key:'arcana',label:'Arcanismo',stat:'int'},{key:'athletics',label:'Atletismo',stat:'str'},{key:'deception',label:'Enganação',stat:'cha'},{key:'history',label:'História',stat:'int'},{key:'insight',label:'Intuição',stat:'wis'},{key:'intimidation',label:'Intimidação',stat:'cha'},{key:'investigation',label:'Investigação',stat:'int'},{key:'medicine',label:'Medicina',stat:'wis'},{key:'nature',label:'Natureza',stat:'int'},{key:'perception',label:'Percepção',stat:'wis'},{key:'performance',label:'Atuação',stat:'cha'},{key:'persuasion',label:'Persuasão',stat:'cha'},{key:'religion',label:'Religião',stat:'int'},{key:'sleightOfHand',label:'Prestidigitação',stat:'dex'},{key:'stealth',label:'Furtividade',stat:'dex'},{key:'survival',label:'Sobrevivência',stat:'wis'}];
+  let data={sheets:[],activeId:null,creative:false,selectedId:null,selectedClassic:null,view:'mural',inspectorOpen:true,classicTab:'combat',classicSearch:'',classicFilter:'all'};
+  let drag=null,pan=null,spacePan=false,observers=[];
+
+  function uid(p='id'){return `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,8)}`}
+  function esc(v=''){return String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[c]))}
+  function initials(v=''){return v.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase()||'?'}
+  function mod(v){const n=Math.floor((Number(v||10)-10)/2);return n>=0?`+${n}`:`${n}`}
+  function signed(v){const n=Number(v)||0;return n>=0?`+${n}`:`${n}`}
+  function rankValue(v){if(v===true)return 1;if(v===false||v==null||v==='')return 0;const n=Number(v);return Number.isFinite(n)?Math.max(0,Math.min(2,n)):0}
+  function rankBonus(rank,prof){const p=Number(prof)||0;const r=rankValue(rank);return r===2?p*2:r===1?p:0}
+  function cycleRank(v){return(rankValue(v)+1)%3}
+  function rankShort(v){return['○','●','◆'][rankValue(v)]}
+  function rankClass(v){return`rank-${rankValue(v)}`}
+  function dexMod(c){return Math.floor((Number(c?.stats?.dex||10)-10)/2)}
+  function computedAc(c){return (Number(c?.armorBase??10)||10)+dexMod(c)+(Number(c?.armorBonus||0)||0)}
+  function syncDerivedCharacter(c){if(!c)return;c.ac=computedAc(c)}
+  function passiveScore(skillKey,c){const skill=skillDefs.find(x=>x.key===skillKey);if(!skill)return 10;return 10+(Math.floor((Number(c.stats?.[skill.stat]||10)-10)/2))+rankBonus(c.skills?.[skillKey],c.proficiency)}
+  function normalizeRankMap(base,source){const out=Object.assign({},base);Object.keys(out).forEach(k=>out[k]=rankValue(source?.[k]));return out}
+  function normalizeList(list,factory){return Array.isArray(list)&&list.length?list.map((item,i)=>Object.assign(factory(i),item||{})):[]}
+  function filterList(items,fields){let rows=[...(items||[])];if(data.classicFilter==='active')rows=rows.filter(item=>item?.active||item?.prepared);const q=(data.classicSearch||'').trim().toLowerCase();if(!q)return rows;return rows.filter(item=>fields.some(field=>String(item?.[field]??'').toLowerCase().includes(q)))}
+  function paperTheme(extra={}){return Object.assign({pageBg:'#0f0d0c',ink:'#f3eadc',line:'#9a7135',accent:'#c49143'},extra)}
+  function notify(msg){const t=$s('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(notify.timer);notify.timer=setTimeout(()=>t.classList.remove('show'),1800)}
+  function style(extra={}){return Object.assign({bg:'#21162d',border:'#7650b3',text:'#f7f2ff',accent:'#f1bd62',borderWidth:1,radius:18,font:'system-ui',fontSize:14,opacity:100,minHeight:0},extra)}
+  function classicStyles(){return{
+    summary:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:14,minHeight:0}),
+    hpPanel:style({bg:'rgba(26,22,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#c0352b',borderWidth:1,radius:18,font:'Georgia',fontSize:14,minHeight:0}),
+    abilities:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:14,minHeight:0}),
+    acSpeed:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:14,minHeight:0}),
+    skills:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:13,minHeight:720}),
+    content:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:14,minHeight:720}),
+    defenses:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:13,minHeight:0}),
+    conditionsPanel:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:13,minHeight:0}),
+    sensesPanel:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:13,minHeight:0}),
+    proficienciesPanel:style({bg:'rgba(24,21,20,.95)',border:'#8d6231',text:'#f4ebdd',accent:'#f0b258',borderWidth:1,radius:18,font:'Georgia',fontSize:13,minHeight:0})
+  }}
+  function block(type,x,y,extra={}){const d=types[type]||types.text;return Object.assign({id:uid('block'),type,title:d[0],x,y,w:d[1],h:d[2],z:1,locked:false,hidden:false,style:style()},extra)}
+  function character(name='Dara'){return{name,pronouns:'ela/dela',className:'Bárbara',level:5,species:'Humana',background:'Forasteira',alignment:'Neutra boa',portrait:'',experience:'1.800',inspiration:false,passivePerception:13,hp:47,hpMax:52,tempHp:0,hpDelta:0,ac:16,armorBase:10,armorBonus:4,speed:9,speeds:{walk:9,fly:0,swim:0,climb:0},initiative:2,proficiency:3,spellAbility:'cha',sheetSettings:{visibility:'public',rollMode:'normal',damageMode:'automatic'},conditions:'Sem condições graves no momento.',boons:'Marca tribal, bênção da caça e vantagem narrativa.',features:'Fúria, sentido de perigo, ataque descuidado, talentos marcantes e espaço para descrever a forma de lutar da personagem.',proficienciesText:'Idiomas: comum e tribal. Ferramentas: kit de sobrevivência.',proficienciesData:{weapons:'Machado grande, azagaias',armor:'Armadura leve, escudos',tools:'Kit de sobrevivência',languages:'Comum, tribal'},hitDiceMax:'1d12',hitDiceCurrent:'1d12',coins:{cp:4,sp:9,ep:0,gp:15,pp:0},deathSuccesses:[false,false,false],deathFails:[false,false,false],stats:{str:18,dex:14,con:16,int:10,wis:12,cha:11},savingThrows:{str:1,dex:0,con:1,int:0,wis:0,cha:0},skills:{acrobatics:0,animalHandling:1,arcana:0,athletics:1,deception:0,history:0,insight:0,intimidation:1,investigation:0,medicine:0,nature:0,perception:1,performance:0,persuasion:0,religion:0,sleightOfHand:0,stealth:0,survival:1},defenses:{resistances:'',vulnerabilities:'',immunities:'',conditionImmunities:''},conditionsList:[{name:'Concentrando',detail:'Mantendo magia ativa.'}],otherSenses:{darkvision:0,tremorsense:0,truesight:0,blindsight:0},attacks:[{name:'Machado grande',subtitle:'Corpo a corpo',range:'1,5 m',hit:'+7',damage:'1d12 + 4',details:'Ataque principal da personagem.'},{name:'Azagaia',subtitle:'Arremesso',range:'9 m',hit:'+7',damage:'1d6 + 4',details:'Boa opção de abertura.'}],masteries:[{name:'Cleave',property:'Machado grande',source:'Weapon Mastery',active:false,details:'Permite seguir com outro alvo próximo.'}],effects:[{name:'Fúria',mod:'+2 dano',affects:'Melee attacks',active:false,details:'Bônus ativo enquanto estiver em fúria.'}],actions:[{name:'Ações em Combate',details:'Atacar, Correr, Desengajar, Esquivar, Ajudar, Esconder, Procurar, Usar Objeto.'}],bonusActions:[{name:'Fúria',details:'Entrar em fúria como ação bônus.'}],reactions:[{name:'Ataque de oportunidade',details:'Ataque corpo a corpo quando o alvo sai do alcance.'}],freeActions:[{name:'Interação curta',details:'Falar, largar item, sacar objeto simples.'}],spells:[{name:'Marca do Caçador',level:1,saveDc:'',attack:'+5',description:'Magia de marcação e dano adicional.',prepared:true}],inventorySections:{equipment:'Machado grande, azagaias, armadura leve e kit de viagem.',attunement:'Amuleto tribal sem sintonização no momento.',other:'Corda, tochas, cantil, ração, lembrança do clã.'},featuresList:[{name:'Fúria',source:'Classe',details:'Aumenta dano e resistência.'},{name:'Sentido de Perigo',source:'Classe',details:'Vantagem em testes de Destreza contra efeitos visíveis.'}],notesList:[{title:'Sessão',text:'Desconfia do emissário da floresta negra.'}],about:{backgroundText:'Criada entre caçadores das terras altas, carrega marcas do clã e uma postura firme diante do perigo.',appearance:'Olhar felino, cabelo volumoso, acessórios tribais e presença intimidadora.',characteristics:'Impulsiva, protetora, leal ao grupo e pouco paciente com mentiras.'},inventory:'Mochila, corda, tochas, cantil e lembrança tribal.',notes:'Traços, habilidades, história e lembretes da sessão.',freeText:'Este container é livre para títulos, regras caseiras ou decoração textual.'}}
+  function defaultBlocks(){return[
+    block('identity',24,24,{w:520,h:170,style:style({bg:'#20142b',border:'#8b65c9'})}),
+    block('portrait',566,24,{style:style({bg:'#181221',border:'#f1bd62'})}),
+    block('vitals',24,215,{w:520,h:170,style:style({bg:'#261525',border:'#a85e80',accent:'#ff7084'})}),
+    block('stats',24,408,{w:400,h:300,style:style({bg:'#171b2b',border:'#5d7fbd',accent:'#71b9ff'})}),
+    block('attacks',446,347,{w:350,h:360,style:style({bg:'#231b13',border:'#a17a45'})}),
+    block('notes',818,24,{w:355,h:300,style:style({bg:'#21162d',border:'#7650b3',accent:'#c3a9ff'})}),
+    block('inventory',818,347,{w:355,h:300,style:style({bg:'#15201e',border:'#4f8f79',accent:'#69dfa2'})})
+  ]}
+  function makeSheet(name='Dara'){return{id:uid('sheet'),character:character(name),canvas:{bg:'#100b17',width:1200,height:900},classic:{theme:paperTheme(),styles:classicStyles()},blocks:defaultBlocks()}}
+  function active(){return data.sheets.find(s=>s.id===data.activeId)||data.sheets[0]||null}
+  function selected(){return active()?.blocks.find(b=>b.id===data.selectedId)||null}
+  function selectedClassicStyle(){return active()?.classic?.styles?.[data.selectedClassic]||null}
+  function selectedElement(){return $s('studioSheetCanvas')?.querySelector(`[data-sheet-block="${data.selectedId}"]`)||null}
+  function stage(){return $s('studioSheetStage')}
+  function canvasSize(sheet=active()){const baseW=Math.max(850,Number(sheet?.canvas?.width)||1200),baseH=Math.max(650,Number(sheet?.canvas?.height)||900),margin=180;let maxW=0,maxH=0;(sheet?.blocks||[]).forEach(b=>{maxW=Math.max(maxW,b.x+b.w);maxH=Math.max(maxH,b.y+b.h)});return{width:Math.max(baseW,maxW+margin),height:Math.max(baseH,maxH+margin)}}
+  function sheetsViewActive(){return !$s('sheetStudio')?.classList.contains('hidden')}
+  function syncStageCursor(){const st=stage();if(!st)return;const allowPan=data.view==='mural';st.classList.toggle('space-pan',allowPan&&spacePan&&!pan);st.classList.toggle('panning',allowPan&&!!pan)}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){console.warn(e)}}
+  function load(){try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&Array.isArray(v.sheets)&&v.sheets.length)data=v;else{const s=makeSheet();data={sheets:[s],activeId:s.id,creative:false,selectedId:null,selectedClassic:null,view:'mural',inspectorOpen:true,classicTab:'combat',classicSearch:'',classicFilter:'all'}}}catch(e){const s=makeSheet();data={sheets:[s],activeId:s.id,creative:false,selectedId:null,selectedClassic:null,view:'mural',inspectorOpen:true,classicTab:'combat',classicSearch:'',classicFilter:'all'}};data.view=data.view||'mural';if(!('selectedClassic'in data))data.selectedClassic=null;if(!('inspectorOpen'in data))data.inspectorOpen=true;data.classicTab=data.classicTab||'combat';data.classicSearch=data.classicSearch||'';data.classicFilter=data.classicFilter||'all';data.sheets.forEach(s=>{const baseChar=character(s.character?.name||'Aventureiro'),baseClassic=classicStyles(),incomingClassicStyles=s.classic?.styles||{};s.canvas=Object.assign({bg:'#100b17',width:1200,height:900},s.canvas||{});s.blocks=Array.isArray(s.blocks)?s.blocks:defaultBlocks();s.classic=Object.assign({theme:paperTheme(),styles:baseClassic},s.classic||{});s.classic.theme=Object.assign(paperTheme(),s.classic.theme||{});s.classic.styles=Object.assign({},baseClassic,incomingClassicStyles);if(!('content' in incomingClassicStyles)&&incomingClassicStyles.combat)s.classic.styles.content=Object.assign({},baseClassic.content,incomingClassicStyles.combat);if(!('summary' in incomingClassicStyles)&&incomingClassicStyles.identity)s.classic.styles.summary=Object.assign({},baseClassic.summary,incomingClassicStyles.identity);if(!('hpPanel' in incomingClassicStyles)&&incomingClassicStyles.combat)s.classic.styles.hpPanel=Object.assign({},baseClassic.hpPanel,incomingClassicStyles.combat);if(!('abilities' in incomingClassicStyles)&&incomingClassicStyles.stats)s.classic.styles.abilities=Object.assign({},baseClassic.abilities,incomingClassicStyles.stats);if(!('acSpeed' in incomingClassicStyles)&&incomingClassicStyles.combat)s.classic.styles.acSpeed=Object.assign({},baseClassic.acSpeed,incomingClassicStyles.combat);if(!('defenses' in incomingClassicStyles)&&incomingClassicStyles.featuresPanel)s.classic.styles.defenses=Object.assign({},baseClassic.defenses,incomingClassicStyles.featuresPanel);if(!('sensesPanel' in incomingClassicStyles)&&incomingClassicStyles.notesPanel)s.classic.styles.sensesPanel=Object.assign({},baseClassic.sensesPanel,incomingClassicStyles.notesPanel);if(!('proficienciesPanel' in incomingClassicStyles)&&incomingClassicStyles.proficiencies)s.classic.styles.proficienciesPanel=Object.assign({},baseClassic.proficienciesPanel,incomingClassicStyles.proficiencies);Object.keys(baseClassic).forEach(k=>s.classic.styles[k]=Object.assign({},baseClassic[k],s.classic.styles[k]||{}));s.character=Object.assign(baseChar,s.character||{});s.character.stats=Object.assign(baseChar.stats,s.character.stats||{});s.character.savingThrows=normalizeRankMap(baseChar.savingThrows,s.character.savingThrows||{});s.character.skills=normalizeRankMap(baseChar.skills,s.character.skills||{});s.character.coins=Object.assign(baseChar.coins,s.character.coins||{});s.character.sheetSettings=Object.assign(baseChar.sheetSettings,s.character.sheetSettings||{});s.character.defenses=Object.assign(baseChar.defenses,s.character.defenses||{});s.character.otherSenses=Object.assign(baseChar.otherSenses,s.character.otherSenses||{});s.character.speeds=Object.assign(baseChar.speeds,s.character.speeds||{},s.character.speed!=null?{walk:Number(s.character.speed)||baseChar.speeds.walk}:{});s.character.speed=Number(s.character.speeds.walk)||baseChar.speeds.walk;s.character.inventorySections=Object.assign(baseChar.inventorySections,s.character.inventorySections||{});s.character.proficienciesData=Object.assign(baseChar.proficienciesData,s.character.proficienciesData||{});s.character.about=Object.assign(baseChar.about,s.character.about||{});s.character.deathSuccesses=Array.isArray(s.character.deathSuccesses)?s.character.deathSuccesses.slice(0,3):baseChar.deathSuccesses;s.character.deathFails=Array.isArray(s.character.deathFails)?s.character.deathFails.slice(0,3):baseChar.deathFails;s.character.attacks=normalizeList(s.character.attacks,(i)=>Object.assign({},baseChar.attacks[0],{name:`Ataque ${i+1}`,subtitle:'',range:'',hit:'+0',damage:'',details:''}));s.character.masteries=normalizeList(s.character.masteries,(i)=>({name:`Mastery ${i+1}`,property:'',source:'',active:false,details:''}));s.character.effects=normalizeList(s.character.effects,(i)=>({name:`Efeito ${i+1}`,mod:'',affects:'',active:false,details:''}));s.character.actions=normalizeList(s.character.actions,(i)=>({name:`Ação ${i+1}`,details:''}));s.character.bonusActions=normalizeList(s.character.bonusActions,(i)=>({name:`Ação bônus ${i+1}`,details:''}));s.character.reactions=normalizeList(s.character.reactions,(i)=>({name:`Reação ${i+1}`,details:''}));s.character.freeActions=normalizeList(s.character.freeActions,(i)=>({name:`Ação livre ${i+1}`,details:''}));s.character.spells=normalizeList(s.character.spells,(i)=>({name:`Magia ${i+1}`,level:1,saveDc:'',attack:'',description:'',prepared:true}));s.character.featuresList=normalizeList(s.character.featuresList,(i)=>({name:`Traço ${i+1}`,source:'',details:''}));s.character.notesList=normalizeList(s.character.notesList,(i)=>({title:`Nota ${i+1}`,text:''}));s.character.conditionsList=normalizeList(s.character.conditionsList,(i)=>({name:`Condição ${i+1}`,detail:''}));if(s.character.armorBase==null)s.character.armorBase=10;if(s.character.armorBonus==null)s.character.armorBonus=(Number(s.character.ac??baseChar.ac)||baseChar.ac)-Number(s.character.armorBase||10)-dexMod(s.character);syncDerivedCharacter(s.character);s.blocks.forEach(b=>b.style=Object.assign(style(),b.style||{}))});if(!active())data.activeId=data.sheets[0].id}
+  function setPath(obj,path,value){const p=path.split('.');let cur=obj;p.slice(0,-1).forEach(k=>cur=cur[k]);cur[p.at(-1)]=value}
+
+  const tabs=document.createElement('nav');tabs.className='studio-tabs';tabs.innerHTML='<button class="studio-tab active" data-studio-view="combat">⚔ Combate</button><button class="studio-tab" data-studio-view="sheets">✦ Fichas</button>';
+  const header=document.querySelector('.topbar');header.insertAdjacentElement('afterend',tabs);
+  const combat=document.createElement('div');combat.id='initiativeStudio';
+  const workspace=document.querySelector('main.app-shell > .workspace');const hints=document.querySelector('main.app-shell > .keyboard-hints');
+  workspace.parentNode.insertBefore(combat,workspace);combat.append(workspace,hints);
+
+  function switchView(view){
+    tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.studioView===view));
+    combat.classList.toggle('hidden',view!=='combat');document.querySelector('.top-actions').classList.toggle('hidden',view==='sheets');$s('sheetStudio').classList.toggle('hidden',view!=='sheets');
+    if(view==='sheets')render();
+  }
+  tabs.addEventListener('click',e=>{const b=e.target.closest('[data-studio-view]');if(b)switchView(b.dataset.studioView)});
+
+  function styleText(b){const s=b.style;return`left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;z-index:${b.z};background:${s.bg};border-color:${s.border};border-width:${s.borderWidth}px;border-radius:${s.radius}px;color:${s.text};font-family:${s.font};font-size:${s.fontSize}px;opacity:${s.opacity/100}`}
+  function input(path,value,type='text',extra=''){if(type==='checkbox')return`<input type="checkbox" data-sheet-path="${path}" ${value?'checked':''} ${extra}>`;return`<input type="${type}" data-sheet-path="${path}" value="${esc(value)}" ${extra}>`}
+  function body(b,c){
+    if(b.type==='identity')return`<div class="identity-grid"><div class="wide"><span class="mini-label">Nome</span>${input('name',c.name)}</div><div><span class="mini-label">Nível</span>${input('level',c.level,'number','min="1" max="20"')}</div><div><span class="mini-label">Classe</span>${input('className',c.className)}</div><div><span class="mini-label">Espécie</span>${input('species',c.species)}</div><div><span class="mini-label">Antecedente</span>${input('background',c.background)}</div></div>`;
+    if(b.type==='portrait')return`<div class="portrait-area">${c.portrait?`<img src="${c.portrait}" alt="Retrato">`:'<div class="portrait-placeholder">◉<br>Adicione um retrato.</div>'}<label class="portrait-picker">Escolher retrato<input class="file-input portrait-input" type="file" accept="image/*"></label></div>`;
+    if(b.type==='vitals')return`<div class="vitals-grid"><div class="vital-card" style="grid-column:span 2"><span>Pontos de Vida</span><div class="hp-pair">${input('hp',c.hp,'number','min="0"')}<b>/</b>${input('hpMax',c.hpMax,'number','min="1"')}</div></div><div class="vital-card"><span>CA</span>${input('ac',c.ac,'number')}</div><div class="vital-card"><span>Desloc.</span>${input('speed',c.speed,'number')}</div><div class="vital-card"><span>Iniciativa</span>${input('initiative',c.initiative,'number')}</div><div class="vital-card"><span>Proficiência</span>${input('proficiency',c.proficiency,'number')}</div><div class="vital-card"><span>Nível</span><b style="display:block;margin-top:10px;font-size:20px">${c.level}</b></div><div class="vital-card"><span>Vida máx.</span><b style="display:block;margin-top:10px;font-size:20px">${c.hpMax}</b></div></div>`;
+    if(b.type==='stats')return`<div class="stats-grid">${Object.entries(labels).map(([k,l])=>`<div class="stat-card"><strong>${l}</strong>${input(`stats.${k}`,c.stats[k],'number','min="1" max="30"')}<span class="stat-mod">${mod(c.stats[k])}</span></div>`).join('')}</div>`;
+    if(b.type==='attacks')return`<table class="attack-table"><thead><tr><th>Ataque</th><th>Bônus</th><th>Dano</th><th></th></tr></thead><tbody>${c.attacks.map((a,i)=>`<tr><td>${input(`attacks.${i}.name`,a.name)}</td><td>${input(`attacks.${i}.bonus`,a.bonus)}</td><td>${input(`attacks.${i}.damage`,a.damage)}</td><td><button class="sheet-mini-button" data-remove-attack="${i}">×</button></td></tr>`).join('')}</tbody></table><button class="sheet-mini-button" style="margin-top:8px" data-add-attack>＋ Ataque</button>`;
+    if(b.type==='notes')return`<textarea data-sheet-path="notes">${esc(c.notes)}</textarea>`;
+    if(b.type==='inventory')return`<textarea data-sheet-path="inventory">${esc(c.inventory)}</textarea>`;
+    return`<textarea data-sheet-path="freeText">${esc(c.freeText)}</textarea>`;
+  }
+  function blockHtml(b,c){const classes=['sheet-block'];if(b.id===data.selectedId)classes.push('selected');if(data.creative&&!b.locked)classes.push('resizable');if(data.creative&&b.hidden)classes.push('hidden-creative');return`<section class="${classes.join(' ')}" data-sheet-block="${b.id}" style="${styleText(b)}"><div class="block-titlebar" style="color:${b.style.accent}"><span>${esc(b.title)}</span><span class="block-state">${b.hidden?'<span class="block-chip">OCULTO</span>':''}${b.locked?'<span class="block-chip">TRAVADO</span>':''}</span></div><div class="block-body">${body(b,c)}</div></section>`}
+  function sectionStyleText(s){return`background:${s.bg};border-color:${s.border};border-width:${s.borderWidth}px;border-radius:${s.radius}px;color:${s.text};font-family:${s.font};font-size:${s.fontSize}px;opacity:${s.opacity/100};--paper-accent:${s.accent};min-height:${Math.max(0,Number(s.minHeight)||0)}px`}
+  function bonusFor(stat,proficient,c){return signed(Math.floor((Number(c.stats?.[stat]||10)-10)/2)+rankBonus(proficient,c.proficiency))}
+  function classicSection(key,title,content,extra=''){const st=active().classic.styles[key],classes=['classic-card'];if(extra)classes.push(extra);if(data.creative&&data.selectedClassic===key)classes.push('selected');return`<section class="${classes.join(' ')}" data-classic-section="${key}" style="${sectionStyleText(st)}"><h3 class="classic-card-title">${title}</h3>${content}</section>`}
+  function selectedClassicElement(){return $s('studioSheetCanvas')?.querySelector(`[data-classic-section="${data.selectedClassic}"]`)||null}
+  function applyClassicTheme(){const root=$s('studioSheetCanvas')?.querySelector('.classic-sheet'),t=active()?.classic?.theme;if(!root||!t)return;root.style.setProperty('--paper-bg',t.pageBg);root.style.setProperty('--paper-ink',t.ink);root.style.setProperty('--paper-line',t.line);root.style.setProperty('--paper-accent',t.accent)}
+  function applyClassicSectionStyle(key=data.selectedClassic){const el=$s('studioSheetCanvas')?.querySelector(`[data-classic-section="${key}"]`),st=active()?.classic?.styles?.[key];if(!el||!st)return;el.style.cssText=sectionStyleText(st)}
+  function renderClassicSheet(sheet){
+    const c=sheet.character,t=sheet.classic.theme,ac=computedAc(c),spellAbility=c.spellAbility||'cha',spellMod=Math.floor((Number(c.stats?.[spellAbility]||10)-10)/2),spellSave=8+(Number(c.proficiency)||0)+spellMod,spellAttack=signed((Number(c.proficiency)||0)+spellMod);
+    const tabLabel={combat:'Combat',spells:'Spells',inventory:'Inventory',features:'Features & Traits',notes:'Notes',about:'About'};
+    const tabButtons=Object.entries(tabLabel).map(([key,label])=>`<button class="roll20-tab ${data.classicTab===key?'active':''}" data-classic-tab="${key}">${label}</button>`).join('');
+    const topModes=`
+      <div class="roll20-mode-group">
+        <button class="roll20-mode-btn ${c.sheetSettings.visibility==='public'?'active':''}" data-sheet-setting="visibility" data-setting-value="public">Public</button>
+        <button class="roll20-mode-btn ${c.sheetSettings.visibility==='whisper'?'active':''}" data-sheet-setting="visibility" data-setting-value="whisper">Whisper</button>
+      </div>
+      <div class="roll20-mode-group">
+        <button class="roll20-mode-btn ${c.sheetSettings.rollMode==='advantage'?'active':''}" data-sheet-setting="rollMode" data-setting-value="advantage">Advantage</button>
+        <button class="roll20-mode-btn ${c.sheetSettings.rollMode==='disadvantage'?'active':''}" data-sheet-setting="rollMode" data-setting-value="disadvantage">Disadvantage</button>
+      </div>
+      <div class="roll20-mode-group">
+        <button class="roll20-mode-btn ${c.sheetSettings.damageMode==='automatic'?'active':''}" data-sheet-setting="damageMode" data-setting-value="automatic">Automatic</button>
+        <button class="roll20-mode-btn ${c.sheetSettings.damageMode==='query'?'active':''}" data-sheet-setting="damageMode" data-setting-value="query">Query</button>
+      </div>`;
+    const attackRows=filterList(c.attacks,['name','subtitle','range','hit','damage','details']).map((attack,i)=>`<div class="roll20-row"><div><input class="roll20-inline-input" data-sheet-path="attacks.${i}.name" value="${esc(attack.name)}"><div class="roll20-muted" style="margin-top:6px"><input class="roll20-inline-input" data-sheet-path="attacks.${i}.subtitle" value="${esc(attack.subtitle||'')}"></div></div><input class="roll20-inline-input" data-sheet-path="attacks.${i}.range" value="${esc(attack.range||'')}"><input class="roll20-inline-input" data-sheet-path="attacks.${i}.hit" value="${esc(attack.hit||'')}"><input class="roll20-inline-input" data-sheet-path="attacks.${i}.damage" value="${esc(attack.damage||'')}"><button class="roll20-remove" data-list-remove="attacks:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Nenhum ataque criado.</div>';
+    const masteryRows=filterList(c.masteries,['name','property','source','details']).map((item,i)=>`<div class="roll20-row three"><div><input class="roll20-inline-input" data-sheet-path="masteries.${i}.name" value="${esc(item.name)}"><label class="roll20-muted" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" data-sheet-path="masteries.${i}.active" ${item.active?'checked':''}> ativo</label></div><input class="roll20-inline-input" data-sheet-path="masteries.${i}.property" value="${esc(item.property||'')}"><input class="roll20-inline-input" data-sheet-path="masteries.${i}.source" value="${esc(item.source||'')}"><button class="roll20-remove" data-list-remove="masteries:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Sem weapon masteries.</div>';
+    const effectRows=filterList(c.effects,['name','mod','affects','details']).map((item,i)=>`<div class="roll20-row three"><div><input class="roll20-inline-input" data-sheet-path="effects.${i}.name" value="${esc(item.name)}"><label class="roll20-muted" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" data-sheet-path="effects.${i}.active" ${item.active?'checked':''}> ativo</label></div><input class="roll20-inline-input" data-sheet-path="effects.${i}.mod" value="${esc(item.mod||'')}"><input class="roll20-inline-input" data-sheet-path="effects.${i}.affects" value="${esc(item.affects||'')}"><button class="roll20-remove" data-list-remove="effects:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Sem efeitos criados.</div>';
+    const actionSection=(title,key,list)=>`<div class="roll20-table-section"><div class="roll20-table-head simple"><span>${title}</span><span>Details</span><button class="roll20-plus" data-list-add="${key}">+</button></div>${filterList(list,['name','details']).map((item,i)=>`<div class="roll20-row simple"><input class="roll20-inline-input" data-sheet-path="${key}.${i}.name" value="${esc(item.name)}"><input class="roll20-inline-input" data-sheet-path="${key}.${i}.details" value="${esc(item.details||'')}"><button class="roll20-remove" data-list-remove="${key}:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Nada cadastrado ainda.</div>'}</div>`;
+    const renderCombatTab=()=>`<div class="roll20-toolbar"><input data-classic-search-input value="${esc(data.classicSearch)}" placeholder="Search..."><select data-classic-filter><option value="all" ${data.classicFilter==='all'?'selected':''}>Show: All</option><option value="active" ${data.classicFilter==='active'?'selected':''}>Show: Active</option></select></div><div class="roll20-table-section"><div class="roll20-table-head"><span>Attacks</span><span>Range</span><span>Hit / DC</span><span>Damage</span><button class="roll20-plus" data-list-add="attacks">+</button></div>${attackRows}</div><div class="roll20-table-section"><div class="roll20-table-head three"><span>Weapon Mastery</span><span>Property</span><span>Source</span><button class="roll20-plus" data-list-add="masteries">+</button></div>${masteryRows}</div><div class="roll20-table-section"><div class="roll20-table-head three"><span>Effect</span><span>Mod</span><span>Affects</span><button class="roll20-plus" data-list-add="effects">+</button></div>${effectRows}</div>${actionSection('Actions','actions',c.actions)}${actionSection('Bonus Actions','bonusActions',c.bonusActions)}${actionSection('Reactions','reactions',c.reactions)}${actionSection('Free Actions','freeActions',c.freeActions)}`;
+    const spellRows=filterList(c.spells,['name','description']).map((spell,i)=>`<div class="roll20-row"><div><input class="roll20-inline-input" data-sheet-path="spells.${i}.name" value="${esc(spell.name)}"><label class="roll20-muted" style="display:flex;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" data-sheet-path="spells.${i}.prepared" ${spell.prepared?'checked':''}> prepared</label></div><input class="roll20-inline-input" data-sheet-path="spells.${i}.level" value="${esc(spell.level)}"><input class="roll20-inline-input" data-sheet-path="spells.${i}.attack" value="${esc(spell.attack||'')}"><input class="roll20-inline-input" data-sheet-path="spells.${i}.saveDc" value="${esc(spell.saveDc||'')}"><button class="roll20-remove" data-list-remove="spells:${i}">×</button></div><div class="roll20-row simple" style="border-top:0"><textarea data-sheet-path="spells.${i}.description">${esc(spell.description||'')}</textarea><div></div><div></div></div>`).join('')||'<div class="roll20-empty">Nenhuma magia cadastrada.</div>';
+    const renderSpellsTab=()=>`<div class="roll20-toolbar"><input data-classic-search-input value="${esc(data.classicSearch)}" placeholder="Search spells..."><select data-classic-filter><option value="all" selected>Show: All</option></select></div><div class="roll20-mini-list"><div class="roll20-summary-pill"><label class="roll20-mini-head">Spell Save DC</label><strong>${spellSave}</strong></div><div class="roll20-summary-pill"><label class="roll20-mini-head">Spell Ability</label><strong>${String(spellAbility).toUpperCase()}</strong></div><div class="roll20-summary-pill"><label class="roll20-mini-head">Spell Attack</label><strong>${spellAttack}</strong></div></div><div class="roll20-table-section"><div class="roll20-table-head"><span>Spells</span><span>Level</span><span>Attack</span><span>Save DC</span><button class="roll20-plus" data-list-add="spells">+</button></div>${spellRows}</div>`;
+    const renderInventoryTab=()=>`<div class="roll20-mini-list"><div><label class="roll20-mini-head">Equipment</label><textarea data-sheet-path="inventorySections.equipment">${esc(c.inventorySections.equipment||'')}</textarea></div><div><label class="roll20-mini-head">Attunement</label><textarea data-sheet-path="inventorySections.attunement">${esc(c.inventorySections.attunement||'')}</textarea></div><div><label class="roll20-mini-head">Other Possessions</label><textarea data-sheet-path="inventorySections.other">${esc(c.inventorySections.other||'')}</textarea></div><div class="classic-coins">${Object.entries(c.coins).map(([k,v])=>`<label class="classic-coin"><span>${k.toUpperCase()}</span>${input(`coins.${k}`,v,'number','min="0"')}</label>`).join('')}</div></div>`;
+    const featureRows=filterList(c.featuresList,['name','source','details']).map((item,i)=>`<div class="roll20-row simple"><input class="roll20-inline-input" data-sheet-path="featuresList.${i}.name" value="${esc(item.name)}"><input class="roll20-inline-input" data-sheet-path="featuresList.${i}.details" value="${esc(item.details||'')}"><button class="roll20-remove" data-list-remove="featuresList:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Nenhum traço registrado.</div>';
+    const renderFeaturesTab=()=>`<div class="roll20-table-section"><div class="roll20-table-head simple"><span>Features & Traits</span><span>Details</span><button class="roll20-plus" data-list-add="featuresList">+</button></div>${featureRows}</div><div><label class="roll20-mini-head">Highlights</label><textarea data-sheet-path="features">${esc(c.features||'')}</textarea></div>`;
+    const noteRows=filterList(c.notesList,['title','text']).map((item,i)=>`<div class="roll20-row simple"><input class="roll20-inline-input" data-sheet-path="notesList.${i}.title" value="${esc(item.title)}"><input class="roll20-inline-input" data-sheet-path="notesList.${i}.text" value="${esc(item.text||'')}"><button class="roll20-remove" data-list-remove="notesList:${i}">×</button></div>`).join('')||'<div class="roll20-empty">Nenhuma nota por enquanto.</div>';
+    const renderNotesTab=()=>`<div class="roll20-table-section"><div class="roll20-table-head simple"><span>Notes</span><span>Text</span><button class="roll20-plus" data-list-add="notesList">+</button></div>${noteRows}</div><div><label class="roll20-mini-head">Notas gerais</label><textarea data-sheet-path="notes">${esc(c.notes||'')}</textarea></div>`;
+    const renderAboutTab=()=>`<div class="roll20-mini-list"><div><label class="roll20-mini-head">Background</label><textarea data-sheet-path="about.backgroundText">${esc(c.about.backgroundText||'')}</textarea></div><div><label class="roll20-mini-head">Appearance</label><textarea data-sheet-path="about.appearance">${esc(c.about.appearance||'')}</textarea></div><div><label class="roll20-mini-head">Characteristics</label><textarea data-sheet-path="about.characteristics">${esc(c.about.characteristics||'')}</textarea></div></div>`;
+    const contentByTab={combat:renderCombatTab,spells:renderSpellsTab,inventory:renderInventoryTab,features:renderFeaturesTab,notes:renderNotesTab,about:renderAboutTab};
+    const sidebar=`
+      ${classicSection('defenses','Defenses',`<div class="roll20-mini-list"><div><label class="roll20-mini-head">Resistances</label><input data-sheet-path="defenses.resistances" value="${esc(c.defenses.resistances||'')}"></div><div><label class="roll20-mini-head">Vulnerabilities</label><input data-sheet-path="defenses.vulnerabilities" value="${esc(c.defenses.vulnerabilities||'')}"></div><div><label class="roll20-mini-head">Immunities</label><input data-sheet-path="defenses.immunities" value="${esc(c.defenses.immunities||'')}"></div><div><label class="roll20-mini-head">Condition Immunities</label><input data-sheet-path="defenses.conditionImmunities" value="${esc(c.defenses.conditionImmunities||'')}"></div></div>`,'roll20-sidebar-card')}
+      ${classicSection('conditionsPanel','Conditions',`<div class="roll20-condition-list">${c.conditionsList.map((item,i)=>`<span class="roll20-condition-chip">${esc(item.name)}<button data-list-remove="conditionsList:${i}">×</button></span>`).join('')||'<span class="roll20-muted">No conditions.</span>'}</div><div class="roll20-addline"><input id="classicConditionInput" placeholder="Add condition"><button class="roll20-plus" data-add-condition>+</button></div><div style="margin-top:10px"><label class="roll20-mini-head">Notes</label><textarea data-sheet-path="conditions">${esc(c.conditions||'')}</textarea></div>`,'roll20-sidebar-card')}
+      ${classicSection('sensesPanel','Senses',`<div class="roll20-mini-list"><div class="roll20-sense-line"><span>Passive Investigation</span><strong>${passiveScore('investigation',c)}</strong></div><div class="roll20-sense-line"><span>Passive Insight</span><strong>${passiveScore('insight',c)}</strong></div><div class="roll20-sense-line"><span>Passive Perception</span><strong>${passiveScore('perception',c)}</strong></div><div class="roll20-sense-line"><span>Darkvision</span><input data-sheet-path="otherSenses.darkvision" type="number" value="${esc(c.otherSenses.darkvision||0)}"></div><div class="roll20-sense-line"><span>Tremorsense</span><input data-sheet-path="otherSenses.tremorsense" type="number" value="${esc(c.otherSenses.tremorsense||0)}"></div><div class="roll20-sense-line"><span>Truesight</span><input data-sheet-path="otherSenses.truesight" type="number" value="${esc(c.otherSenses.truesight||0)}"></div></div>`,'roll20-sidebar-card')}
+      ${classicSection('proficienciesPanel','Proficiencies & Languages',`<div class="roll20-mini-list"><div><label class="roll20-mini-head">Weapons</label><input data-sheet-path="proficienciesData.weapons" value="${esc(c.proficienciesData.weapons||'')}"></div><div><label class="roll20-mini-head">Armor</label><input data-sheet-path="proficienciesData.armor" value="${esc(c.proficienciesData.armor||'')}"></div><div><label class="roll20-mini-head">Tools</label><input data-sheet-path="proficienciesData.tools" value="${esc(c.proficienciesData.tools||'')}"></div><div><label class="roll20-mini-head">Languages</label><input data-sheet-path="proficienciesData.languages" value="${esc(c.proficienciesData.languages||'')}"></div></div>`,'roll20-sidebar-card')}`;
+    return`<div class="classic-sheet roll20-sheet" style="--paper-bg:${t.pageBg};--paper-ink:${t.ink};--paper-line:${t.line};--paper-accent:${t.accent}"><div class="roll20-topbar">${topModes}</div><div class="roll20-grid">${classicSection('summary','Character',`<div class="roll20-avatar">${c.portrait?`<img src="${c.portrait}" alt="Retrato">`:`<div class="portrait-placeholder">◉<br>Retrato</div>`}</div><div class="roll20-summary-main"><input class="roll20-name-input" data-sheet-path="name" value="${esc(c.name)}"><div class="roll20-meta-list"><div><label>Class</label><input data-sheet-path="className" value="${esc(c.className)}"></div><div><label>Species</label><input data-sheet-path="species" value="${esc(c.species)}"></div><div><label>Background</label><input data-sheet-path="background" value="${esc(c.background)}"></div><div><label>XP / Level</label><input data-sheet-path="experience" value="${esc(c.experience)}"></div><div><label>Proficiency Bonus</label><input data-sheet-path="proficiency" type="number" value="${esc(c.proficiency)}"></div><div><label>Pronouns</label><input data-sheet-path="pronouns" value="${esc(c.pronouns||'')}"></div></div></div><div class="roll20-summary-side"><div class="roll20-summary-pill"><label class="roll20-mini-head">Inspiration</label><strong><input type="checkbox" data-sheet-path="inspiration" ${c.inspiration?'checked':''}></strong></div><div class="roll20-summary-pill"><label class="roll20-mini-head">Initiative</label><strong>${signed(c.initiative)}</strong></div><button class="btn small" data-quick-roll="initiative">Initiative ${signed(c.initiative)}</button></div>`,'roll20-section roll20-summary')}${classicSection('hpPanel','Hit Points',`<div class="roll20-hp-grid"><div class="roll20-hp-card"><label>Current</label><input data-sheet-path="hp" type="number" value="${esc(c.hp)}"></div><div class="roll20-hp-card"><label>Max</label><input data-sheet-path="hpMax" type="number" value="${esc(c.hpMax)}"></div><div class="roll20-hp-card"><label>Temp</label><input data-sheet-path="tempHp" type="number" value="${esc(c.tempHp)}"></div><div class="roll20-hp-actions"><button class="btn danger small" data-hp-action="damage">Damage</button><button class="btn small violet" data-hp-action="heal">Heal</button><input data-sheet-path="hpDelta" type="number" value="${esc(c.hpDelta||0)}"></div><div class="roll20-rests"><button class="btn small" data-hp-action="short-rest">Short</button><button class="btn small" data-hp-action="long-rest">Long</button></div></div>`,'roll20-section roll20-hp')}${classicSection('abilities','Abilities',`<div class="roll20-ability-grid">${saveDefs.map(([k,label])=>`<div class="roll20-ability-card"><div class="roll20-ability-top"><strong>${labels[k]}</strong><input data-sheet-path="stats.${k}" type="number" value="${esc(c.stats[k])}"></div><div class="roll20-ability-actions"><button class="roll20-roll-box" data-quick-roll="stat:${k}"><b>${mod(c.stats[k])}</b><span>Mod</span></button><button class="roll20-roll-box ${rankValue(c.savingThrows[k])?'save-prof':''}" data-rank-save="${k}"><b>${bonusFor(k,c.savingThrows[k],c)}</b><span>Save</span></button></div><div class="roll20-muted" style="margin-top:8px">${label}</div></div>`).join('')}</div>`,'roll20-section roll20-abilities')}${classicSection('acSpeed','AC/Speed',`<div class="roll20-ac-badge"><div class="roll20-ac-shield"><strong>${ac}</strong></div></div><div class="roll20-ac-breakdown"><div class="roll20-break-row"><span>Base AC</span><input data-sheet-path="armorBase" type="number" value="${esc(c.armorBase)}"></div><div class="roll20-break-row"><span>Dex Mod</span><input value="${esc(dexMod(c))}" disabled></div><div class="roll20-break-row"><span>Shield / Bonus</span><input data-sheet-path="armorBonus" type="number" value="${esc(c.armorBonus)}"></div></div><div class="roll20-speed-list"><div class="roll20-speed-row"><span>Walk</span><input data-sheet-path="speeds.walk" type="number" value="${esc(c.speeds.walk)}"></div><div class="roll20-speed-row"><span>Fly</span><input data-sheet-path="speeds.fly" type="number" value="${esc(c.speeds.fly||0)}"></div><div class="roll20-speed-row"><span>Swim</span><input data-sheet-path="speeds.swim" type="number" value="${esc(c.speeds.swim||0)}"></div><div class="roll20-speed-row"><span>Climb</span><input data-sheet-path="speeds.climb" type="number" value="${esc(c.speeds.climb||0)}"></div></div>`,'roll20-section roll20-acspeed')}${classicSection('skills','Skills',`<div class="roll20-skills-list">${skillDefs.map(skill=>`<div class="roll20-skill-row"><strong>${skill.label}</strong><span class="roll20-ability-tag">${skill.stat.toUpperCase()}</span><span class="roll20-skill-mod">${bonusFor(skill.stat,c.skills[skill.key],c)}</span><button class="roll20-rank-btn ${rankClass(c.skills[skill.key])}" data-rank-skill="${skill.key}" title="Ciclo: sem proficiência, proficiência, expertise">${rankShort(c.skills[skill.key])}</button></div>`).join('')}</div>`,'roll20-section roll20-skills')}${classicSection('content','Sheet',`<div class="roll20-tabbar">${tabButtons}</div>${contentByTab[data.classicTab] ? contentByTab[data.classicTab]() : renderCombatTab()}`,'roll20-section roll20-content')}<div class="roll20-sidebar">${sidebar}</div></div></div>`}
+
+  function render(){
+    const s=active();if(!s)return;
+    $s('studioSheetSelect').innerHTML=data.sheets.map(x=>`<option value="${x.id}" ${x.id===data.activeId?'selected':''}>${esc(x.character.name)}</option>`).join('');
+    $s('studioCharacterList').innerHTML=data.sheets.map(x=>`<article class="character-list-item ${x.id===data.activeId?'active':''}" data-open-sheet="${x.id}"><div class="character-thumb">${x.character.portrait?`<img src="${x.character.portrait}" alt="">`:`<span>${esc(initials(x.character.name))}</span>`}</div><div><strong>${esc(x.character.name)}</strong><span>${esc(x.character.className)} · Nível ${x.character.level}</span></div></article>`).join('');
+    $s('studioCreativeToggle').classList.toggle('active',data.creative);$s('studioCreativeToggle').textContent=data.creative?'✦ Modo Criativo ativo':'✦ Modo Criativo';$s('studioSheetWorkspace').classList.toggle('sheet-editing-layout',data.creative);$s('studioSheetWorkspace').classList.toggle('inspector-hidden',!data.inspectorOpen);$s('studioBlockPalette').querySelectorAll('button').forEach(b=>b.disabled=!data.creative||data.view!=='mural');$s('studioViewToggle').querySelectorAll('[data-sheet-view]').forEach(b=>b.classList.toggle('active',b.dataset.sheetView===data.view));$s('studioToggleInspector').textContent=data.inspectorOpen?'Ocultar inspetor':'Mostrar inspetor';
+    observers.forEach(o=>o.disconnect());observers=[];
+    const canvas=$s('studioSheetCanvas');applyCanvasStyle();canvas.classList.toggle('creative',data.creative&&data.view==='mural');canvas.classList.toggle('classic-canvas',data.view==='classic');
+    if(data.view==='mural'){canvas.innerHTML=(data.creative?'<div class="creative-banner">✦ Segure Espaço ou o botão do meio para navegar. O mural cresce sozinho conforme sua composição avança.</div>':'')+s.blocks.slice().sort((a,b)=>a.z-b.z).filter(b=>data.creative||!b.hidden).map(b=>blockHtml(b,s.character)).join('');canvas.querySelectorAll('.sheet-block.resizable').forEach(el=>{const b=s.blocks.find(x=>x.id===el.dataset.sheetBlock);const o=new ResizeObserver(()=>{const w=Math.round(el.offsetWidth),h=Math.round(el.offsetHeight);if(Math.abs(w-b.w)>1||Math.abs(h-b.h)>1){b.w=w;b.h=h;applyCanvasStyle();save()}});o.observe(el);observers.push(o)})}else{canvas.innerHTML=renderClassicSheet(s)}
+    renderInspector();syncStageCursor();save();
+  }
+  function range(label,prop,value,min,max,suffix){return`<div class="field"><label>${label}</label><div class="range-line"><input type="range" data-style-prop="${prop}" value="${value}" min="${min}" max="${max}"><output>${value}${suffix}</output></div></div>`}
+  function classicStyleInspector(s){return`<div class="inspector-group"><h3>Seção</h3><div class="sheet-note" style="margin-top:0">A ficha clássica continua fixa no posicionamento, mas você pode ajustar a aparência e a altura útil de cada bloco.</div></div><div class="inspector-group"><h3>Aparência</h3><div class="color-grid"><label class="color-option"><input type="color" data-style-prop="bg" value="${s.bg}"><span>Fundo</span></label><label class="color-option"><input type="color" data-style-prop="border" value="${s.border}"><span>Borda</span></label><label class="color-option"><input type="color" data-style-prop="text" value="${s.text}"><span>Texto</span></label><label class="color-option"><input type="color" data-style-prop="accent" value="${s.accent}"><span>Destaque</span></label></div><div class="field" style="margin-top:10px"><label>Fonte</label><select class="control" data-style-prop="font"><option value="system-ui" ${s.font==='system-ui'?'selected':''}>Moderna</option><option value="Georgia" ${s.font==='Georgia'?'selected':''}>Clássica</option><option value="monospace" ${s.font==='monospace'?'selected':''}>Técnica</option></select></div>${range('Altura do bloco','minHeight',s.minHeight,0,1000,'px')}${range('Borda','borderWidth',s.borderWidth,0,8,'px')}${range('Arredondamento','radius',s.radius,0,36,'px')}${range('Texto','fontSize',s.fontSize,10,24,'px')}${range('Opacidade','opacity',s.opacity,20,100,'%')}</div>`}
+  function renderInspector(){const s=active(),b=selected();const box=$s('studioInspector');if(data.view==='classic'){const sel=selectedClassicStyle();if(!data.creative){box.innerHTML=`<div class="inspector-empty"><div style="font-size:34px;margin-bottom:10px">🎨</div><strong style="color:var(--text)">Ative o Modo Criativo</strong><br>A ficha clássica permite escolher paleta, bordas e tipografia por seção.</div><div class="inspector-group"><h3>Paleta base</h3><div class="color-grid"><label class="color-option"><input type="color" data-classic-theme="pageBg" value="${s.classic.theme.pageBg}"><span>Papel</span></label><label class="color-option"><input type="color" data-classic-theme="ink" value="${s.classic.theme.ink}"><span>Tinta</span></label></div></div>`;return}box.innerHTML=`<div class="inspector-group"><h3>Ficha clássica</h3><div class="color-grid"><label class="color-option"><input type="color" data-classic-theme="pageBg" value="${s.classic.theme.pageBg}"><span>Papel</span></label><label class="color-option"><input type="color" data-classic-theme="ink" value="${s.classic.theme.ink}"><span>Tinta</span></label><label class="color-option"><input type="color" data-classic-theme="line" value="${s.classic.theme.line}"><span>Contorno</span></label><label class="color-option"><input type="color" data-classic-theme="accent" value="${s.classic.theme.accent}"><span>Destaque</span></label></div><div class="sheet-note" style="margin-top:10px">Clique em retrato, identidade, combate, perícias ou qualquer seção para editar a aparência dela.</div></div>${sel?classicStyleInspector(sel):'<div class="inspector-empty">Selecione uma seção da ficha clássica para estilizar.</div>'}`;return}if(!data.creative){box.innerHTML=`<div class="inspector-empty"><div style="font-size:34px;margin-bottom:10px">🎨</div><strong style="color:var(--text)">Ative o Modo Criativo</strong><br>Ele libera movimento, tamanho, novos containers e personalização visual.</div><div class="inspector-group"><h3>Fundo da ficha</h3><label class="color-option"><input type="color" data-canvas-prop="bg" value="${s.canvas.bg}"><span>Cor do fundo</span></label></div>`;return}box.innerHTML=`<div class="inspector-group"><h3>Ficha</h3><div class="color-grid"><label class="color-option"><input type="color" data-canvas-prop="bg" value="${s.canvas.bg}"><span>Fundo</span></label></div><div class="field" style="margin-top:10px"><label>Largura mínima</label><input class="control" type="number" data-canvas-prop="width" value="${s.canvas.width}" min="800" max="3200"></div><div class="field"><label>Altura mínima</label><input class="control" type="number" data-canvas-prop="height" value="${s.canvas.height}" min="650" max="3200"></div><div class="sheet-note" style="margin-top:10px">O mural abre espaço extra sozinho quando algum container avança além da base.</div></div>${b?blockInspector(b):'<div class="inspector-empty">Clique em um container para editar a aparência dele.</div>'}`}
+  function blockInspector(b){const s=b.style;return`<div class="inspector-group"><h3>Container</h3><div class="field"><label>Título</label><input class="control" data-block-prop="title" value="${esc(b.title)}"></div><div class="field-row"><div class="field"><label>X</label><input class="control" type="number" data-block-prop="x" value="${b.x}"></div><div class="field"><label>Y</label><input class="control" type="number" data-block-prop="y" value="${b.y}"></div></div></div><div class="inspector-group"><h3>Aparência</h3><div class="color-grid"><label class="color-option"><input type="color" data-style-prop="bg" value="${s.bg}"><span>Fundo</span></label><label class="color-option"><input type="color" data-style-prop="border" value="${s.border}"><span>Borda</span></label><label class="color-option"><input type="color" data-style-prop="text" value="${s.text}"><span>Texto</span></label><label class="color-option"><input type="color" data-style-prop="accent" value="${s.accent}"><span>Destaque</span></label></div><div class="field" style="margin-top:10px"><label>Fonte</label><select class="control" data-style-prop="font"><option value="system-ui" ${s.font==='system-ui'?'selected':''}>Moderna</option><option value="Georgia" ${s.font==='Georgia'?'selected':''}>Clássica</option><option value="monospace" ${s.font==='monospace'?'selected':''}>Técnica</option></select></div>${range('Borda','borderWidth',s.borderWidth,0,8,'px')}${range('Arredondamento','radius',s.radius,0,36,'px')}${range('Texto','fontSize',s.fontSize,10,24,'px')}${range('Opacidade','opacity',s.opacity,20,100,'%')}</div><div class="inspector-group"><h3>Organização</h3><div class="inspector-actions"><button class="btn small" data-block-action="duplicate">⧉ Duplicar</button><button class="btn small" data-block-action="lock">${b.locked?'🔓 Destravar':'🔒 Travar'}</button><button class="btn small" data-block-action="hide">${b.hidden?'◉ Mostrar':'◌ Ocultar'}</button><button class="btn small" data-block-action="front">⬆ Frente</button><button class="btn small" data-block-action="back">⬇ Fundo</button><button class="btn small danger" data-block-action="delete">⌫ Excluir</button></div></div>`}
+  function applyCanvasStyle(){const s=active(),canvas=$s('studioSheetCanvas');if(!s||!canvas)return;if(data.view==='classic'){canvas.style.backgroundColor='transparent';canvas.style.width='1360px';canvas.style.minHeight='1820px';return}const size=canvasSize(s);canvas.style.backgroundColor=s.canvas.bg;canvas.style.width=`${size.width}px`;canvas.style.minHeight=`${size.height}px`}
+  function applyBlockStyle(b){const el=selectedElement();if(!b||!el)return;el.style.cssText=styleText(b);const titlebar=el.querySelector('.block-titlebar');if(titlebar)titlebar.style.color=b.style.accent;const title=titlebar?.querySelector('span');if(title)title.textContent=b.title}
+  function syncInspectorValue(input,value,suffix=''){if(!input)return;input.value=String(value);const output=input.closest('.range-line')?.querySelector('output');if(output)output.textContent=`${value}${suffix}`}
+  function updateInspectorAfterStyleChange(prop,value){const box=$s('studioInspector');if(!box)return;const input=box.querySelector(`[data-style-prop="${prop}"]`);if(['minHeight','borderWidth','radius','fontSize'].includes(prop))syncInspectorValue(input,value,'px');else if(prop==='opacity')syncInspectorValue(input,value,'%');else if(input)input.value=String(value)}
+  function updateInspectorAfterCanvasChange(prop,value){const input=$s('studioInspector')?.querySelector(`[data-canvas-prop="${prop}"]`);if(input)input.value=String(value)}
+  function updateInspectorAfterBlockProp(prop,value){const input=$s('studioInspector')?.querySelector(`[data-block-prop="${prop}"]`);if(input)input.value=String(value)}
+  function listFactory(key,index){
+    if(key==='attacks')return {name:`Novo ataque ${index+1}`,subtitle:'',range:'',hit:'+0',damage:'1d6',details:''};
+    if(key==='masteries')return {name:`Mastery ${index+1}`,property:'',source:'',active:false,details:''};
+    if(key==='effects')return {name:`Efeito ${index+1}`,mod:'',affects:'',active:false,details:''};
+    if(['actions','bonusActions','reactions','freeActions'].includes(key))return {name:`Entrada ${index+1}`,details:''};
+    if(key==='spells')return {name:`Magia ${index+1}`,level:1,saveDc:'',attack:'',description:'',prepared:true};
+    if(key==='featuresList')return {name:`Traço ${index+1}`,source:'',details:''};
+    if(key==='notesList')return {title:`Nota ${index+1}`,text:''};
+    if(key==='conditionsList')return {name:`Condição ${index+1}`,detail:''};
+    return {name:`Item ${index+1}`};
+  }
+  function addClassicListItem(key){const c=active().character;if(!Array.isArray(c[key]))c[key]=[];c[key].push(listFactory(key,c[key].length));render();save()}
+  function removeClassicListItem(key,index){const c=active().character;if(!Array.isArray(c[key]))return;c[key].splice(index,1);render();save()}
+  function applyHpAction(action){const c=active().character,delta=Math.max(0,Number(c.hpDelta)||0);if(action==='damage')c.hp=Math.max(0,(Number(c.hp)||0)-delta);if(action==='heal')c.hp=Math.min(Number(c.hpMax)||0,(Number(c.hp)||0)+delta);if(action==='short-rest'){c.tempHp=0;c.hp=Math.min(Number(c.hpMax)||0,(Number(c.hp)||0)+Math.max(1,Math.floor((Number(c.hpMax)||0)*0.15)))}if(action==='long-rest'){c.hp=Number(c.hpMax)||0;c.tempHp=0;c.deathSuccesses=[false,false,false];c.deathFails=[false,false,false]}render();save()}
+  function quickRoll(label,value){notify(`${label}: ${value}`)}
+
+  function addBlock(type){if(!data.creative)return;const s=active(),n=s.blocks.length,b=block(type,40+(n*23)%360,40+(n*29)%420,{z:Math.max(1,...s.blocks.map(x=>x.z))+1});s.blocks.push(b);data.selectedId=b.id;render();notify(`${b.title} adicionado.`)}
+  function compress(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const scale=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*scale);c.height=Math.round(im.height*scale);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.86))};im.src=r.result};r.readAsDataURL(file)})}
+  function newSheet(){const s=makeSheet(`Aventureiro ${data.sheets.length+1}`);data.sheets.push(s);data.activeId=s.id;data.selectedId=null;data.selectedClassic=null;data.creative=true;render();notify('Nova ficha criada.')}
+  function duplicateSheet(){const s=JSON.parse(JSON.stringify(active()));s.id=uid('sheet');s.character.name+=' cópia';s.blocks.forEach(b=>b.id=uid('block'));data.sheets.push(s);data.activeId=s.id;data.selectedId=null;data.selectedClassic=null;render();notify('Ficha duplicada.')}
+  function deleteSheet(){if(data.sheets.length<=1)return notify('Mantenha ao menos uma ficha.');data.sheets=data.sheets.filter(s=>s.id!==data.activeId);data.activeId=data.sheets[0].id;data.selectedId=null;data.selectedClassic=null;render();notify('Ficha excluída.')}
+  function resetLayout(){active().blocks=defaultBlocks();active().canvas={bg:'#100b17',width:1200,height:900};active().classic={theme:paperTheme(),styles:classicStyles()};data.selectedId=null;data.selectedClassic=null;render();notify('Layout padrão restaurado.')}
+  function exportSheets(){const blob=new Blob([JSON.stringify({app:'Turnspire Studio',version:1,data},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`turnspire-fichas-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);notify('Backup das fichas exportado.')}
+
+  $s('studioSheetSelect').addEventListener('change',e=>{data.activeId=e.target.value;data.selectedId=null;data.selectedClassic=null;render()});
+  $s('studioCharacterList').addEventListener('click',e=>{const x=e.target.closest('[data-open-sheet]');if(x){data.activeId=x.dataset.openSheet;data.selectedId=null;data.selectedClassic=null;render()}});
+  $s('studioToggleInspector').addEventListener('click',()=>{data.inspectorOpen=!data.inspectorOpen;render()});
+  $s('studioCreativeToggle').addEventListener('click',()=>{data.creative=!data.creative;if(!data.creative){data.selectedId=null;data.selectedClassic=null}render();notify(data.creative?'Modo Criativo ativado.':'Layout travado para jogar.')});
+  $s('studioNewSheet').addEventListener('click',newSheet);$s('studioDuplicateSheet').addEventListener('click',duplicateSheet);$s('studioDeleteSheet').addEventListener('click',deleteSheet);$s('studioResetLayout').addEventListener('click',resetLayout);$s('studioExportSheets').addEventListener('click',exportSheets);
+  $s('studioImportSheets').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);const incoming=p.data||p;if(!Array.isArray(incoming.sheets)||!incoming.sheets.length)throw 0;data=incoming;save();load();render();notify('Fichas importadas.')}catch(_){notify('Arquivo de fichas inválido.')}};r.readAsText(f);e.target.value=''});
+  $s('studioViewToggle').addEventListener('click',e=>{const b=e.target.closest('[data-sheet-view]');if(!b)return;data.view=b.dataset.sheetView;data.selectedId=null;data.selectedClassic=null;pan=null;drag=null;spacePan=false;render()});
+  $s('studioBlockPalette').addEventListener('click',e=>{const b=e.target.closest('[data-add-sheet-block]');if(b)addBlock(b.dataset.addSheetBlock)});
+  stage().addEventListener('pointerdown',e=>{if(data.view!=='mural')return;if(e.button===1||(spacePan&&e.button===0)){e.preventDefault();pan={id:e.pointerId,sx:e.clientX,sy:e.clientY,sl:stage().scrollLeft,st:stage().scrollTop};document.body.style.userSelect='none';syncStageCursor()}});
+  $s('studioSheetCanvas').addEventListener('pointerdown',e=>{if(data.view==='classic'){const section=e.target.closest('[data-classic-section]');if(data.creative&&section){data.selectedClassic=section.dataset.classicSection;renderInspector();$s('studioSheetCanvas').querySelectorAll('[data-classic-section]').forEach(x=>x.classList.toggle('selected',x===section))}return}if(spacePan||e.button===1)return;const el=e.target.closest('[data-sheet-block]');if(!el)return;if(data.creative){data.selectedId=el.dataset.sheetBlock;renderInspector();$s('studioSheetCanvas').querySelectorAll('.sheet-block').forEach(x=>x.classList.toggle('selected',x===el))}if(!e.target.closest('.block-titlebar'))return;const b=selected();if(!data.creative||!b||b.locked)return;e.preventDefault();drag={b,el,sx:e.clientX,sy:e.clientY,ox:b.x,oy:b.y};document.body.style.userSelect='none'});
+  document.addEventListener('pointermove',e=>{if(pan){stage().scrollLeft=pan.sl-(e.clientX-pan.sx);stage().scrollTop=pan.st-(e.clientY-pan.sy);return}if(!drag)return;drag.b.x=Math.max(0,Math.round(drag.ox+e.clientX-drag.sx));drag.b.y=Math.max(0,Math.round(drag.oy+e.clientY-drag.sy));drag.el.style.left=`${drag.b.x}px`;drag.el.style.top=`${drag.b.y}px`;applyCanvasStyle()});document.addEventListener('pointerup',()=>{if(pan){pan=null;document.body.style.userSelect='';syncStageCursor()}if(drag){drag=null;document.body.style.userSelect='';applyCanvasStyle();save();renderInspector()}});
+  document.addEventListener('pointercancel',()=>{if(pan||drag){pan=null;drag=null;document.body.style.userSelect='';syncStageCursor()}});
+  document.addEventListener('keydown',e=>{const typing=['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName);if(!sheetsViewActive()||typing||data.view!=='mural')return;if(e.code==='Space'){e.preventDefault();spacePan=true;syncStageCursor()}});
+  document.addEventListener('keyup',e=>{if(e.code==='Space'){spacePan=false;syncStageCursor()}});
+  window.addEventListener('blur',()=>{spacePan=false;pan=null;drag=null;document.body.style.userSelect='';syncStageCursor()});
+  $s('studioSheetCanvas').addEventListener('input',e=>{
+    if(e.target.hasAttribute('data-classic-search-input')){data.classicSearch=e.target.value;render();save();return}
+    if(e.target.hasAttribute('data-classic-filter')){data.classicFilter=e.target.value;render();save();return}
+    if(e.target.dataset.sheetPath){
+      const path=e.target.dataset.sheetPath,value=e.target.type==='number'?Number(e.target.value):e.target.type==='checkbox'?e.target.checked:e.target.value;
+      setPath(active().character,path,value);
+      if(path==='speeds.walk')active().character.speed=Number(value)||0;
+      if(['stats.dex','armorBase','armorBonus'].includes(path))syncDerivedCharacter(active().character);
+      save();
+    }
+  });
+  $s('studioSheetCanvas').addEventListener('change',async e=>{
+    if(e.target.matches('.portrait-input')){const f=e.target.files[0];if(f){try{active().character.portrait=await compress(f);render();notify('Retrato atualizado.')}catch(_){notify('Não foi possível usar a imagem.')}}return}
+    if(e.target.hasAttribute('data-classic-filter')){data.classicFilter=e.target.value;render();save();return}
+    const path=e.target.dataset.sheetPath;
+    if(path==='speeds.walk')active().character.speed=Number(active().character.speeds.walk)||0;
+    if(path==='stats.dex'||path==='armorBase'||path==='armorBonus')syncDerivedCharacter(active().character);
+    if(path==='name'||path?.startsWith('stats.')||path?.startsWith('speeds.')||path==='armorBase'||path==='armorBonus'||path?.startsWith('skills.')||path?.startsWith('savingThrows.')||path?.startsWith('death')||path==='proficiency'||path==='spellAbility')render()
+  });
+  $s('studioSheetCanvas').addEventListener('click',e=>{
+    if(data.creative)return;
+    const c=active().character;
+    const tab=e.target.closest('[data-classic-tab]');
+    if(tab){data.classicTab=tab.dataset.classicTab;data.classicSearch='';data.classicFilter='all';render();save();return}
+    const setting=e.target.closest('[data-sheet-setting]');
+    if(setting){c.sheetSettings[setting.dataset.sheetSetting]=setting.dataset.settingValue;render();save();return}
+    const hpAction=e.target.closest('[data-hp-action]');
+    if(hpAction){applyHpAction(hpAction.dataset.hpAction);return}
+    const saveRank=e.target.closest('[data-rank-save]');
+    if(saveRank){const key=saveRank.dataset.rankSave;c.savingThrows[key]=cycleRank(c.savingThrows[key]);render();save();return}
+    const skillRank=e.target.closest('[data-rank-skill]');
+    if(skillRank){const key=skillRank.dataset.rankSkill;c.skills[key]=cycleRank(c.skills[key]);render();save();return}
+    const listAdd=e.target.closest('[data-list-add]');
+    if(listAdd){addClassicListItem(listAdd.dataset.listAdd);return}
+    const listRemove=e.target.closest('[data-list-remove]');
+    if(listRemove){const [key,index]=listRemove.dataset.listRemove.split(':');removeClassicListItem(key,Number(index));return}
+    const addCondition=e.target.closest('[data-add-condition]');
+    if(addCondition){const input=$s('classicConditionInput');const name=input?.value?.trim();if(name){c.conditionsList.push({name,detail:''});input.value='';render();save()}return}
+    const roll=e.target.closest('[data-quick-roll]');
+    if(roll){const key=roll.dataset.quickRoll;if(key==='initiative')quickRoll('Iniciativa',signed(c.initiative));if(key?.startsWith('stat:')){const stat=key.split(':')[1];quickRoll(`Teste ${labels[stat]}`,mod(c.stats?.[stat]))}return}
+  });
+  $s('studioInspector').addEventListener('input',e=>{
+    const s=active(),b=selected(),cs=selectedClassicStyle();
+    if(e.target.dataset.classicTheme){s.classic.theme[e.target.dataset.classicTheme]=e.target.value;applyClassicTheme();save();return}
+    if(e.target.dataset.canvasProp){
+      const p=e.target.dataset.canvasProp;
+      s.canvas[p]=p==='bg'?e.target.value:Number(e.target.value);
+      applyCanvasStyle();
+      updateInspectorAfterCanvasChange(p,s.canvas[p]);
+      save();
+      return;
+    }
+    if(e.target.dataset.styleProp&&data.view==='classic'&&cs){
+      const p=e.target.dataset.styleProp;
+      cs[p]=['minHeight','borderWidth','radius','fontSize','opacity'].includes(p)?Number(e.target.value):e.target.value;
+      applyClassicSectionStyle();
+      updateInspectorAfterStyleChange(p,cs[p]);
+      save();
+      return;
+    }
+    if(e.target.dataset.blockProp&&b){
+      const p=e.target.dataset.blockProp;
+      b[p]=['x','y'].includes(p)?Number(e.target.value):e.target.value;
+      applyBlockStyle(b);
+      updateInspectorAfterBlockProp(p,b[p]);
+      save();
+      return;
+    }
+    if(e.target.dataset.styleProp&&b){
+      const p=e.target.dataset.styleProp;
+      b.style[p]=['borderWidth','radius','fontSize','opacity'].includes(p)?Number(e.target.value):e.target.value;
+      applyBlockStyle(b);
+      updateInspectorAfterStyleChange(p,b.style[p]);
+      save();
+    }
+  });
+  $s('studioInspector').addEventListener('change',e=>{
+    const b=selected(),s=active(),cs=selectedClassicStyle();
+    if(e.target.dataset.classicTheme){s.classic.theme[e.target.dataset.classicTheme]=e.target.value;applyClassicTheme();save();return}
+    if(e.target.dataset.styleProp&&data.view==='classic'&&cs){
+      const p=e.target.dataset.styleProp;
+      cs[p]=['minHeight','borderWidth','radius','fontSize','opacity'].includes(p)?Number(e.target.value):e.target.value;
+      applyClassicSectionStyle();
+      updateInspectorAfterStyleChange(p,cs[p]);
+      save();
+      return;
+    }
+    if(e.target.dataset.styleProp&&b){
+      const p=e.target.dataset.styleProp;
+      b.style[p]=e.target.value;
+      applyBlockStyle(b);
+      updateInspectorAfterStyleChange(p,b.style[p]);
+      save();
+      return;
+    }
+    if(e.target.dataset.canvasProp&&s){
+      const p=e.target.dataset.canvasProp;
+      s.canvas[p]=p==='bg'?e.target.value:Number(e.target.value);
+      applyCanvasStyle();
+      updateInspectorAfterCanvasChange(p,s.canvas[p]);
+      save();
+    }
+  });
+  $s('studioInspector').addEventListener('click',e=>{const a=e.target.closest('[data-block-action]')?.dataset.blockAction,b=selected(),s=active();if(!a||!b)return;if(a==='duplicate'){const copy=JSON.parse(JSON.stringify(b));copy.id=uid('block');copy.x+=24;copy.y+=24;copy.title+=' cópia';copy.z=Math.max(...s.blocks.map(x=>x.z))+1;s.blocks.push(copy);data.selectedId=copy.id}if(a==='delete'){s.blocks=s.blocks.filter(x=>x.id!==b.id);data.selectedId=null}if(a==='lock')b.locked=!b.locked;if(a==='hide')b.hidden=!b.hidden;if(a==='front')b.z=Math.max(...s.blocks.map(x=>x.z))+1;if(a==='back')b.z=Math.min(...s.blocks.map(x=>x.z))-1;render()});
+
+  load();render();switchView('combat');
+})();
+
+</script>
+<!-- host-only:end -->
+</body>
+</html>

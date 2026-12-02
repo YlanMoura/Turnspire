@@ -1,0 +1,22 @@
+{
+  "database": { "rules": ".firebase/turnspire.database.rules.json" },
+  "hosting": {
+    "public": ".firebase/turnspire-site",
+    "ignore": [],
+    "headers": [{
+      "source": "**",
+      "headers": [
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Cache-Control", "value": "no-cache" }
+      ]
+    }]
+  },
+  "emulators": {
+    "auth": { "host": "127.0.0.1", "port": 9099 },
+    "database": { "host": "127.0.0.1", "port": 9000 },
+    "hosting": { "host": "127.0.0.1", "port": 5000 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
+  }
+}

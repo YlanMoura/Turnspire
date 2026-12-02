@@ -1,0 +1,26 @@
+  <dialog class="room-dialog room-player" id="playerInitiative" aria-labelledby="playerInitiativeTitle">
+    <header class="room-host-heading">
+      <h2 id="playerInitiativeTitle">Enviar iniciativa</h2>
+      <button class="room-action" type="button" id="closePlayerInitiative" aria-label="Fechar envio de iniciativa">×</button>
+    </header>
+    <p id="playerMessage" class="room-message" role="status">Conectando à sala…</p>
+    <form id="playerForm" class="room-player-form" hidden>
+      <label for="characterName">Nome do personagem</label>
+      <input id="characterName" maxlength="32" required autocomplete="off" placeholder="Ex.: Alice">
+      <fieldset class="room-mode">
+        <legend>Iniciativa</legend>
+        <label><input type="radio" name="mode" value="roll" checked> Rolar 1d20</label>
+        <label><input type="radio" name="mode" value="manual"> Informar total</label>
+      </fieldset>
+      <div id="rollFields" class="room-roll-fields">
+        <label for="bonus">Bônus <input id="bonus" type="number" min="-20" max="50" value="0" required></label>
+        <label class="room-check"><input id="advantage" type="checkbox"> Rolar com vantagem</label>
+      </div>
+      <div id="manualFields" hidden>
+        <label for="manualTotal">Total da iniciativa</label>
+        <input id="manualTotal" type="number" min="-20" max="99" disabled required>
+      </div>
+      <button class="room-action room-primary" id="submitInitiative" type="submit">Rolar e enviar</button>
+    </form>
+    <section id="playerReceipt" class="room-receipt" aria-live="polite" hidden></section>
+  </dialog>

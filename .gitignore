@@ -1,0 +1,57 @@
+# Dependências
+node_modules/
+
+# Builds, caches e logs do Firebase e do Node
+.firebase/
+firebase-debug*.log
+database-debug*.log
+ui-debug*.log
+*-debug.log
+npm-debug*.log
+*.log
+.cache/
+coverage/
+
+# Configuração local
+.firebaserc
+.env
+.env.*
+!.env.example
+*.local
+*.local.*
+.agents/
+.codex/
+.aws/
+.vscode/
+.idea/
+
+# Credenciais e certificados
+**/*serviceAccount*.json
+**/*service-account*.json
+**/*firebase-adminsdk*.json
+**/application_default_credentials.json
+**/credentials.json
+**/secrets.json
+**/*token*.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.ppk
+
+# Temporários, backups e metadados do sistema
+tmp/
+temp/
+backups/
+*.tmp
+*.swp
+*.bak
+*.backup
+turnspire-encontro-*.json
+turnspire-fichas-*.json
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Instruções do protótipo mantidas localmente
+/README.txt

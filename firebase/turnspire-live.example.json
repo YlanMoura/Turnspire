@@ -1,0 +1,10 @@
+{
+  "config": {
+    "apiKey": "SUBSTITUA_PELA_CHAVE_PUBLICA_DO_SDK_WEB",
+    "authDomain": "seu-projeto.firebaseapp.com",
+    "projectId": "seu-projeto",
+    "databaseURL": "https://seu-projeto-default-rtdb.firebaseio.com",
+    "appId": "SUBSTITUA_PELO_ID_DO_APP_WEB"
+  },
+  "ownerEmail": "mestre@example.test"
+}

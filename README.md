@@ -1,0 +1,59 @@
+# Turnspire
+
+Turnspire é uma aplicação web para organizar combates e fichas de RPG. Abre localmente como um arquivo HTML e também oferece salas online para acompanhar combates e enviar iniciativas.
+
+## Funcionalidades
+
+- Organizador de iniciativa com turnos, rodadas, troca de posições, retratos, pontos de vida e condições.
+- Fichas de personagem com edição visual, duplicação e backup em JSON.
+- Salas online com convite. Jogadores podem informar a iniciativa ou rolar com bônus e vantagem, acompanhar o combate e consultar alvos de forma independente.
+- Controle do combate pelo mestre e sincronização do estado público em tempo real. As anotações permanecem no navegador do mestre, e os PV exatos são compartilhados apenas para personagens jogadores.
+
+## Tecnologias
+
+HTML, CSS e JavaScript sem framework. O modo local usa `localStorage`. As salas usam Firebase Authentication e Firebase Realtime Database com o SDK Web carregado por CDN. O Firebase Hosting serve os arquivos estáticos. O projeto usa Realtime Database como banco.
+
+## Desenvolvimento local
+
+Para usar fichas e combate local, clone o repositório e abra `index.html` no navegador. Esse modo dispensa instalação de dependências.
+
+Para testar as salas, instale **Node.js 20 ou mais recente**, com npm, e **Java 21 ou mais recente** para o emulador do Realtime Database. Os comandos abaixo usam o `npx` para obter a Firebase CLI, sem instalação global. No Windows, use `npx.cmd` se o PowerShell bloquear scripts.
+
+```sh
+git clone https://github.com/YlanMoura/Turnspire.git
+cd Turnspire
+node firebase/build.mjs --emulator
+npx --yes firebase-tools@15.37.0 emulators:start --only hosting,auth,database --project demo-turnspire --config .firebase/turnspire-emulator.firebase.json
+```
+
+Abra [http://127.0.0.1:5000](http://127.0.0.1:5000/) e use **Sala online → Entrar como mestre de teste → Criar sala**. O botão **Abrir como jogador** abre o convite em outra aba. A prévia usa o projeto de demonstração e os emuladores locais.
+
+## Firebase e build
+
+O arquivo `firebase.json` descreve o Hosting, o Realtime Database e os emuladores. O código em `firebase/rules.mjs` gera as regras do banco. O build de teste gera a área `.firebase/turnspire-emulator-site/` e a configuração do emulador.
+
+Para preparar um build de produção, use um projeto Firebase com o Hosting, um app Web, o Realtime Database e os provedores de autenticação **Google** e **Anônimo**. Copie `firebase/turnspire-live.example.json` para `.firebase/turnspire-live.json` e preencha os dois campos abaixo.
+
+- `config` com a configuração pública do app Web, incluindo `databaseURL` da instância Realtime Database.
+- `ownerEmail` com o e-mail da conta Google do mestre. O build usa esse valor nas regras. Mantenha o arquivo preenchido na pasta local ignorada pelo Git.
+
+O campo `apiKey` desse SDK identifica o app cliente. As permissões de acesso são definidas pelas regras e pela autenticação. Credenciais de conta de serviço, chaves privadas e tokens ficam fora do código e dos arquivos do build.
+
+```sh
+node firebase/build.mjs
+```
+
+Esse comando gera `.firebase/turnspire-site/`, `.firebase/turnspire-live.firebase.json` e as regras correspondentes. A página de convite `sala.html` é gerada a partir dos painéis de combate e do formulário de iniciativa. O build gera arquivos locais.
+
+## Validação
+
+```sh
+node firebase/build.mjs --emulator
+node --check firebase/build.mjs
+```
+
+Para validar o fluxo online, inicie os emuladores, envie uma iniciativa pela aba do jogador e aceite na aba do mestre. Avance um turno e confirme que a aba do jogador acompanha a atualização. Confira também o modo local abrindo `index.html`.
+
+## Colaboração
+
+Parta da versão atual de `main`, crie uma branch para sua alteração e envie essa branch ao GitHub. Abra um Pull Request para `main` com uma descrição do que mudou e dos testes realizados. Use os emuladores para validar mudanças nas regras ou nos fluxos online antes de propor uma publicação.
