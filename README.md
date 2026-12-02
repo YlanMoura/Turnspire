@@ -15,13 +15,22 @@ HTML, CSS e JavaScript sem framework. O modo local usa `localStorage`. As salas 
 
 ## Desenvolvimento local
 
-Para usar fichas e combate local, clone o repositório e abra `index.html` no navegador. Esse modo dispensa instalação de dependências.
+### Combate e fichas no navegador
 
-Para testar as salas, instale **Node.js 20 ou mais recente**, com npm, e **Java 21 ou mais recente** para o emulador do Realtime Database. Os comandos abaixo usam o `npx` para obter a Firebase CLI, sem instalação global. No Windows, use `npx.cmd` se o PowerShell bloquear scripts.
+Clone o repositório e abra `index.html` no navegador. Esse modo funciona direto com os arquivos do projeto e dispensa `npm install`, `npm ci` e Node.js.
 
 ```sh
 git clone https://github.com/YlanMoura/Turnspire.git
 cd Turnspire
+```
+
+O projeto dispensa manifesto e lockfile do npm. Se aparecer um `package-lock.json` após uma tentativa de instalação na sua máquina, confira `git status --short`. Um lockfile marcado com `??` é um arquivo local que você pode descartar.
+
+### Salas multiplayer no emulador
+
+Instale **Node.js 20 ou mais recente**, com npm, e **Java 21 ou mais recente** para o emulador do Realtime Database. Na pasta clonada, gere a prévia e inicie os emuladores. O `npx` baixa e executa a versão indicada da Firebase CLI na primeira execução, usando o cache do npm. No Windows, use `npx.cmd` se o PowerShell bloquear scripts.
+
+```sh
 node firebase/build.mjs --emulator
 npx --yes firebase-tools@15.37.0 emulators:start --only hosting,auth,database --project demo-turnspire --config .firebase/turnspire-emulator.firebase.json
 ```
