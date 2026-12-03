@@ -1,0 +1,92 @@
+name: Publicar Turnspire no Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: turnspire-hosting-production
+  cancel-in-progress: false
+
+jobs:
+  hosting:
+    if: github.repository == 'YlanMoura/Turnspire'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      TURNSPIRE_PROJECT_ID: turnspire-6782b
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+
+      - name: Preparar o build de produção
+        env:
+          TURNSPIRE_BUILD_CONFIG: ${{ secrets.TURNSPIRE_BUILD_CONFIG }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { mkdirSync, writeFileSync } from 'node:fs';
+
+          let settings;
+          try {
+            settings = JSON.parse(process.env.TURNSPIRE_BUILD_CONFIG || '');
+          } catch {
+            throw new Error('Configure TURNSPIRE_BUILD_CONFIG no ambiente production com um JSON válido.');
+          }
+          const isFilled = value => typeof value === 'string' && value.trim().length > 0;
+          if (settings?.config?.projectId !== process.env.TURNSPIRE_PROJECT_ID ||
+              ![settings?.ownerEmail, settings.config.apiKey, settings.config.authDomain, settings.config.databaseURL].every(isFilled)) {
+            throw new Error('A configuração do Firebase está incompleta ou aponta para o projeto errado.');
+          }
+          const publicKeys = ['projectId', 'apiKey', 'authDomain', 'databaseURL', 'appId',
+            'storageBucket', 'messagingSenderId', 'measurementId'];
+          const config = Object.fromEntries(publicKeys.filter(key => isFilled(settings.config[key]))
+            .map(key => [key, settings.config[key]]));
+          mkdirSync('.firebase', { recursive: true });
+          writeFileSync('.firebase/turnspire-live.json', JSON.stringify({ config, ownerEmail: settings.ownerEmail }));
+          NODE
+          node firebase/build.mjs
+
+      - name: Validar os arquivos do site
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          import { execFileSync } from 'node:child_process';
+          import { Script } from 'node:vm';
+
+          const { hosting } = JSON.parse(readFileSync('.firebase/turnspire-live.firebase.json', 'utf8'));
+          if (hosting?.public !== 'turnspire-site') throw new Error('Diretório de publicação inesperado.');
+          const directory = '.firebase/turnspire-site';
+          for (const [page, marker] of [['index.html', 'id="combatantForm"'], ['sala.html', 'id="playerInitiative"']]) {
+            const html = readFileSync(directory + '/' + page, 'utf8');
+            if (!html.includes(marker)) throw new Error('Página de publicação incompleta: ' + page);
+            for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) new Script(script, { filename: page });
+          }
+          for (const file of ['firebase-config.mjs', 'firebase-room.mjs', 'room-host.mjs', 'room-player.mjs',
+            'combat-public.mjs', 'combat-sync.mjs']) {
+            execFileSync(process.execPath, ['--check', directory + '/' + file], { stdio: 'inherit' });
+          }
+          readFileSync(directory + '/salas.css');
+          if (!readFileSync(directory + '/firebase-config.mjs', 'utf8').includes('export const emulated = false;')) {
+            throw new Error('O build ainda está em modo de emulador.');
+          }
+          writeFileSync('.firebase/firebase.json', JSON.stringify({
+            hosting: { ...hosting, site: process.env.TURNSPIRE_PROJECT_ID }
+          }));
+          NODE
+
+      - name: Publicar no Hosting existente
+        uses: FirebaseExtended/action-hosting-deploy@7c850a480ce753f4f06f010801fc5a43787740bb # v0
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TURNSPIRE_6782B }}
+          projectId: turnspire-6782b
+          entryPoint: .firebase
+          channelId: live
+          firebaseToolsVersion: '15.37.0'

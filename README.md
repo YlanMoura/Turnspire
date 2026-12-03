@@ -66,3 +66,14 @@ Para validar o fluxo online, inicie os emuladores, envie uma iniciativa pela aba
 ## Colaboração
 
 Parta da versão atual de `main`, crie uma branch para sua alteração e envie essa branch ao GitHub. Abra um Pull Request para `main` com uma descrição do que mudou e dos testes realizados. Use os emuladores para validar mudanças nas regras ou nos fluxos online antes de propor uma publicação.
+
+## Publicação automática no Firebase Hosting
+
+O workflow **Publicar Turnspire no Firebase Hosting** é disparado por pushes em `main`, incluindo merges de Pull Requests. Ele gera e valida o site antes de publicar em `turnspire-6782b.web.app`. O arquivo entregue à ação contém apenas a configuração de Hosting do site `turnspire-6782b`.
+
+### Configuração inicial no GitHub e no Google Cloud
+
+1. Em **Settings → Environments**, crie o ambiente `production`. Em **Deployment branches and tags**, selecione **Selected branches and tags**, adicione uma regra de branch para `main` e salve.
+2. No [Google Cloud do projeto turnspire-6782b](https://console.cloud.google.com/iam-admin/serviceaccounts?project=turnspire-6782b), crie uma conta de serviço de publicação com as funções **Firebase Hosting Admin** (`roles/firebasehosting.admin`) e **API Keys Viewer** (`roles/serviceusage.apiKeysViewer`). Gere uma chave JSON e mantenha o arquivo fora da pasta do repositório. [Referência da ação de Hosting](https://github.com/FirebaseExtended/action-hosting-deploy/blob/main/docs/service-account.md)
+3. Em **Environment secrets** do ambiente `production`, adicione `FIREBASE_SERVICE_ACCOUNT_TURNSPIRE_6782B` com o JSON da chave e `TURNSPIRE_BUILD_CONFIG` com o conteúdo de `.firebase/turnspire-live.json`. Cole esses valores diretamente na tela de secrets.
+4. Depois de configurar os secrets, integre o Pull Request do workflow a `main`. Em **Actions**, abra a execução **Publicar Turnspire no Firebase Hosting** e confirme que **Preparar o build de produção**, **Validar os arquivos do site** e **Publicar no Hosting existente** passaram. O resultado estará no [Turnspire](https://turnspire-6782b.web.app/).
