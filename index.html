@@ -1191,6 +1191,10 @@
             <p>Os combatentes são posicionados do maior para o menor valor. Em empate, o que foi adicionado primeiro age antes.</p>
           </div>
         </form>
+        <section class="room-members" id="roomMembers" hidden aria-labelledby="roomMembersHeading">
+          <h3 id="roomMembersHeading">Jogadores online</h3>
+          <ul id="roomMembersList"></ul>
+        </section>
       </aside>
       <!-- host-only:end -->
 
@@ -1458,7 +1462,6 @@
   <!-- player:initiative -->
   <div class="toast" id="toast"></div>
 
-  <!-- host-only:start -->
   <script>
     const imageOptimizer = (() => {
       const categories = Object.freeze({
@@ -1553,7 +1556,6 @@
       return Object.freeze({ categories, optimize, asDataURL, sizeLabel });
     })();
   </script>
-  <!-- host-only:end -->
   <script>
     const STORAGE_KEY = 'turnspire.encounter.v1';
     const playerView = document.documentElement.classList.contains('player-view');
@@ -1819,12 +1821,11 @@
       notify(`Rodada ${state.round} iniciada.`);
     }
 
-    function removeActive() {
-      const person = current();
+    function removeCombatant(person = current()) {
       if (!person) return notify('Nenhum combatente ativo.');
-      const idx = activeIndex();
+      const idx = state.combatants.indexOf(person);
       state.combatants = state.combatants.filter(p => p.id !== person.id);
-      state.activeId = state.combatants[Math.min(idx, state.combatants.length - 1)]?.id || null;
+      if (state.activeId === person.id) state.activeId = state.combatants[Math.min(idx, state.combatants.length - 1)]?.id || null;
       if (!state.combatants.length) {
         state.turn = 1;
         state.round = 1;
@@ -1853,11 +1854,10 @@
       els.swapDialog.showModal();
     }
 
-    function swapInitiative(event) {
-      event.preventDefault();
-      const firstIndex = state.combatants.findIndex(person => person.id === els.swapFirst.value);
-      const secondIndex = state.combatants.findIndex(person => person.id === els.swapSecond.value);
-      if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) return;
+    function swapInitiative(firstId, secondId) {
+      const firstIndex = state.combatants.findIndex(person => person.id === firstId);
+      const secondIndex = state.combatants.findIndex(person => person.id === secondId);
+      if (firstIndex < 0 || secondIndex < 0 || firstIndex === secondIndex) return false;
 
       const turnIndex = activeIndex();
       const first = state.combatants[firstIndex];
@@ -1866,9 +1866,9 @@
       [first.initiativeTieBreak, second.initiativeTieBreak] = [initiativeTieBreak(second), initiativeTieBreak(first)];
       [state.combatants[firstIndex], state.combatants[secondIndex]] = [second, first];
       state.activeId = state.combatants[turnIndex].id;
-      els.swapDialog.close();
       render();
       notify(`${first.name} e ${second.name} trocaram de iniciativa.`);
+      return true;
     }
 
     function renderTimeline() {
@@ -2065,7 +2065,7 @@
       save();
     }
 
-    function addCombatant({ id = uid(), name, initiative, type, notes, hp, hpMax, token = '', effects = [] }) {
+    function addCombatant({ id = uid(), name, initiative, type, notes, hp, hpMax, token = '', effects = [], healthStatus }) {
       const createdAt = state.combatants.reduce((next, person) => Math.max(next, initiativeTieBreak(person) + 1), Date.now());
       state.combatants.push(normalizeCombatant({
         id,
@@ -2077,10 +2077,29 @@
         hp,
         hpMax,
         effects,
+        healthStatus,
         createdAt
       }));
       sortCombatants();
       if (state.turn === 1) state.activeId = state.combatants[0].id;
+      render();
+    }
+
+    function clearEncounter() {
+      restoreEncounter({ combatants: [] });
+      render();
+      notify('Encontro limpo.');
+    }
+
+    function applyRoomEdit(person, command, moderator) {
+      const fields = ['name', 'initiative', 'hp', 'hpMax', 'token', 'healthStatus'];
+      if (moderator) fields.push('type', 'notes');
+      for (const field of fields) {
+        if (Object.hasOwn(command, field)) person[field] = command[field];
+      }
+      if (command.clearEffects) person.effects = [];
+      else if (command.effects) person.effects = Object.values(command.effects);
+      Object.assign(person, normalizeCombatant(person));
       render();
     }
 
@@ -2272,17 +2291,18 @@
       $('newRoundBtn').addEventListener('click', newRound);
       els.swapButton.addEventListener('click', openInitiativeSwap);
       els.swapFirst.addEventListener('change', updateSwapChoices);
-      $('swapForm').addEventListener('submit', swapInitiative);
+      $('swapForm').addEventListener('submit', event => {
+        event.preventDefault();
+        if (swapInitiative(els.swapFirst.value, els.swapSecond.value)) els.swapDialog.close();
+      });
       $('cancelSwapBtn').addEventListener('click', () => els.swapDialog.close());
       $('editActiveBtn').addEventListener('click', () => openEdit());
-      $('removeActiveBtn').addEventListener('click', removeActive);
+      $('removeActiveBtn').addEventListener('click', () => removeCombatant());
       $('sortBtn').addEventListener('click', () => { sortCombatants(); render(); notify('Iniciativa reordenada.'); });
 
       $('clearBtn').addEventListener('click', () => {
         if (!state.combatants.length || confirm('Limpar todo o encontro atual?')) {
-          restoreEncounter({ combatants: [] });
-          render();
-          notify('Encontro limpo.');
+          clearEncounter();
         }
       });
 
@@ -2393,24 +2413,64 @@
         stylesheet.href = './salas.css';
         document.head.append(stylesheet);
         roomHost.classList.remove('hidden');
-        const roomCombatantId = (room, id) => `sala-${room}-${id}`;
-        const contains = (room, id) => state.combatants.some(person => person.id === roomCombatantId(room, id));
         let hostReady;
         function loadRoomHost() {
           hostReady ??= import('./room-host.mjs').then(({ initializeHost }) => initializeHost(roomHost, {
-              contains,
+              contains(id) { return state.combatants.some(person => person.id === id); },
               snapshot: encounterData,
               health: currentHealth,
               report: notify,
+              apply(command, own, publicKey) {
+                const find = id => state.combatants.find(person => publicKey(person.id) === id);
+                if (own) {
+                  const person = find(command.target);
+                  if (person?.type !== 'player') return false;
+                  applyRoomEdit(person, command, false);
+                  return true;
+                }
+                const person = find(command.target);
+                switch (command.kind) {
+                  case 'edit':
+                    if (!person) return false;
+                    applyRoomEdit(person, command, true);
+                    break;
+                  case 'add':
+                    addCombatant({
+                      ...command, id: uid(), notes: command.notes || '',
+                      effects: Object.values(command.effects || {}),
+                    });
+                    break;
+                  case 'remove':
+                    if (!person) return false;
+                    removeCombatant(person);
+                    break;
+                  case 'focus': {
+                    if (!person) return false;
+                    const index = state.combatants.indexOf(person);
+                    goToTurn(index, index - activeIndex());
+                    break;
+                  }
+                  case 'swap': return swapInitiative(person?.id, find(command.other)?.id);
+                  case 'next': moveTurn(1); break;
+                  case 'prev': moveTurn(-1); break;
+                  case 'round': newRound(); break;
+                  case 'sort': render(); break;
+                  case 'clear': clearEncounter(); break;
+                  default: return false;
+                }
+                return true;
+              },
               onChange(listener) {
                 combatListeners.add(listener);
                 return () => combatListeners.delete(listener);
               },
-              insert(room, entry) {
-                if (contains(room, entry.id)) return;
+              insert(id, entry, profile) {
+                if (state.combatants.some(person => person.id === id)) return;
                 addCombatant({
-                  id: roomCombatantId(room, entry.id), name: entry.name, initiative: entry.total,
-                  type: 'player', notes: '', hp: '', hpMax: '',
+                  id, name: entry.name, initiative: entry.total,
+                  type: 'player', notes: '',
+                  hp: profile?.hpMax, hpMax: profile?.hpMax, token: profile?.token,
+                  healthStatus: profile?.hpMax ? 'auto' : undefined,
                 });
                 notify(`${entry.name} entrou na iniciativa.`);
               },
@@ -2474,7 +2534,9 @@
         if (turnChanged) animateTurnChange();
       }
       render();
-      import('./room-player.mjs').then(({ initializePlayer }) => initializePlayer(receiveCombat)).catch(() => {
+      import('./room-player.mjs').then(({ initializePlayer }) => initializePlayer(receiveCombat, {
+        conditions, healthModes, typeLabels, imageOptimizer,
+      })).catch(() => {
         $('playerRoomStatus').textContent = 'Não foi possível carregar a sala. Recarregue a página.';
       });
     }

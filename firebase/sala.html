@@ -1,3 +1,35 @@
+  <dialog class="room-dialog room-player" id="playerAccount" aria-labelledby="playerAccountTitle">
+    <header class="room-host-heading">
+      <h2 id="playerAccountTitle">Conta do jogador</h2>
+      <button class="room-action" type="button" id="closePlayerAccount" aria-label="Fechar conta">×</button>
+    </header>
+    <p id="playerAccountMessage" class="room-message" role="status"></p>
+    <form id="playerCredentials" hidden>
+      <fieldset class="room-account-fields">
+        <label for="playerNick">Nick</label>
+        <input id="playerNick" name="nick" pattern="[A-Za-z0-9_]{3,24}" minlength="3" maxlength="24" autocomplete="username" autocapitalize="none" required aria-describedby="playerNickHint">
+        <small id="playerNickHint" class="token-help">3 a 24 letras sem acento, números ou sublinhado.</small>
+        <label for="playerPassword">Senha</label>
+        <input id="playerPassword" name="password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required>
+        <div class="room-actions">
+          <button class="room-action room-primary" type="submit" value="login">Entrar</button>
+          <button class="room-action" type="submit" value="register">Criar conta</button>
+        </div>
+      </fieldset>
+    </form>
+    <div id="playerSignedIn" hidden>
+      <p class="room-message">Conectado como <strong id="playerAccountNick"></strong>. O nome, o retrato, os PV máximos e o bônus de iniciativa do personagem ficam salvos nesta conta.</p>
+      <form id="playerChangePassword">
+        <fieldset class="room-account-fields">
+          <label for="playerNewPassword">Nova senha</label>
+          <input id="playerNewPassword" name="password" type="password" autocomplete="new-password" minlength="6" maxlength="128" required>
+          <button class="room-action" type="submit">Trocar senha</button>
+        </fieldset>
+      </form>
+      <button class="room-action" type="button" id="playerSignOut">Sair da conta</button>
+    </div>
+  </dialog>
+
   <dialog class="room-dialog room-player" id="playerInitiative" aria-labelledby="playerInitiativeTitle">
     <header class="room-host-heading">
       <h2 id="playerInitiativeTitle">Enviar iniciativa</h2>
@@ -23,4 +55,84 @@
       <button class="room-action room-primary" id="submitInitiative" type="submit">Rolar e enviar</button>
     </form>
     <section id="playerReceipt" class="room-receipt" aria-live="polite" hidden></section>
+  </dialog>
+
+  <dialog class="room-dialog room-player" id="roomEditor" aria-labelledby="roomEditorTitle">
+    <header class="room-host-heading">
+      <h2 id="roomEditorTitle">Meu personagem</h2>
+      <button class="room-action" type="button" id="closeRoomEditor" aria-label="Fechar editor">×</button>
+    </header>
+    <form class="room-player-form room-combatant-form">
+      <div class="field"><label for="roomCharacterName">Nome</label><input id="roomCharacterName" name="name" maxlength="32" required></div>
+      <div class="field-row">
+        <div class="field"><label for="roomCharacterInitiative">Iniciativa</label><input id="roomCharacterInitiative" name="initiative" type="number" min="-999" max="999" required></div>
+        <div class="field" data-staff-field><label for="roomCharacterType">Categoria</label><select id="roomCharacterType" name="type" class="control"></select></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label for="roomCharacterHp">PV atual</label><input id="roomCharacterHp" name="hp" type="number" min="0" max="999999"></div>
+        <div class="field"><label for="roomCharacterHpMax">PV máximo</label><input id="roomCharacterHpMax" name="hpMax" type="number" min="1" max="999999"></div>
+      </div>
+      <div class="field"><label for="roomCharacterHealth">Estado</label><select id="roomCharacterHealth" name="healthStatus" class="control"></select></div>
+      <div class="field">
+        <label for="roomPortrait">Retrato</label>
+        <div class="token-picker room-token-picker">
+          <img class="token-preview" id="roomTokenPreview" alt="Prévia do retrato" hidden>
+          <div>
+            <input id="roomPortrait" name="portrait" type="file" accept="image/png,image/jpeg,image/webp">
+            <p class="token-help" id="roomTokenInfo" role="status"></p>
+            <button class="room-action" type="button" id="roomRemovePortrait">Remover retrato</button>
+          </div>
+        </div>
+      </div>
+      <div class="field" data-staff-field><label for="roomCharacterNotes">Nota do encontro</label><textarea id="roomCharacterNotes" name="notes" class="control" maxlength="1500"></textarea></div>
+      <fieldset class="room-effect-fieldset">
+        <legend>Condições</legend>
+        <div id="roomEffects" class="room-actions"></div>
+        <div id="roomConditions" class="room-actions"></div>
+        <div class="room-custom-effect">
+          <input name="customEffect" maxlength="24" aria-label="Nome do efeito personalizado" placeholder="Efeito personalizado">
+          <input name="effectColor" type="color" value="#9a6cff" aria-label="Cor do efeito">
+          <button class="room-action" type="button" id="roomAddEffect">Adicionar</button>
+        </div>
+      </fieldset>
+      <p id="roomEditorMessage" class="room-message" role="status"></p>
+      <button id="roomSaveCombatant" class="room-action room-primary" type="submit">Salvar alterações</button>
+    </form>
+  </dialog>
+
+  <dialog class="room-dialog" id="roomModerator" aria-labelledby="roomModeratorTitle">
+    <header class="room-host-heading">
+      <h2 id="roomModeratorTitle">Moderação da mesa</h2>
+      <button class="room-action" type="button" id="closeRoomModerator" aria-label="Fechar moderação">×</button>
+    </header>
+    <p class="room-message">O mestre precisa manter a sala aberta no Turnspire para aplicar as alterações.</p>
+    <p id="moderatorStatus" class="room-message" role="status"></p>
+    <div class="room-actions">
+      <button class="room-action" type="button" data-mod="prev">Turno anterior</button>
+      <button class="room-action room-primary" type="button" data-mod="next">Próximo turno</button>
+      <button class="room-action" type="button" data-mod="round">Nova rodada</button>
+      <button class="room-action" type="button" data-mod="sort">Ordenar iniciativa</button>
+      <button class="room-action" type="button" data-mod="clear">Limpar encontro</button>
+    </div>
+    <div class="room-moderator-controls">
+      <label for="moderatorTarget">Combatente</label>
+      <select class="control" id="moderatorTarget"></select>
+      <div class="room-actions">
+        <button class="room-action" type="button" data-mod="add">Adicionar</button>
+        <button class="room-action" type="button" data-mod="edit">Editar</button>
+        <button class="room-action" type="button" data-mod="remove">Remover</button>
+        <button class="room-action" type="button" data-mod="focus">Ir para o turno</button>
+      </div>
+      <label for="moderatorSwap">Trocar iniciativa com</label>
+      <select class="control" id="moderatorSwap"></select>
+      <button class="room-action" type="button" data-mod="swap">Trocar iniciativas</button>
+    </div>
+    <section class="room-inbox" aria-labelledby="moderatorInitiatives">
+      <h3 id="moderatorInitiatives">Iniciativas recebidas</h3>
+      <div class="room-actions">
+        <button class="room-action" type="button" data-mod="toggle">Fechar envios</button>
+        <button class="room-action" type="button" data-mod="reset">Nova coleta</button>
+      </div>
+      <div id="moderatorSubmissions"></div>
+    </section>
   </dialog>

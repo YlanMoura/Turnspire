@@ -1,13 +1,15 @@
 import { get, ref, update } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js';
-import { combatChanges, projectCombat } from './combat-public.mjs';
+import { combatChanges, projectCombat, projectStaff } from './combat-public.mjs';
 import { db } from './firebase-room.mjs';
 
-export function publishCombat(roomId, tracker, reportError) {
+export function publishCombat(roomId, tracker, reportError, shareStaff) {
   const publicRef = ref(db, `combatPublic/${roomId}`);
+  const staffRef = ref(db, `roomStaff/${roomId}`);
   let stopped = false;
   let pending = false;
   let running = false;
   let confirmed;
+  let confirmedStaff;
   let errorShown = false;
 
   function schedule() {
@@ -22,12 +24,25 @@ export function publishCombat(roomId, tracker, reportError) {
     if (stopped) return;
     pending = false;
     try {
-      if (confirmed === undefined) confirmed = (await get(publicRef)).val() ?? {};
+      if (confirmed === undefined) {
+        const [publicData, staffData] = await Promise.all([get(publicRef), get(staffRef)]);
+        confirmed = publicData.val() ?? {};
+        confirmedStaff = staffData.val() ?? {};
+      }
       if (stopped) return;
-      const snapshot = projectCombat(tracker.snapshot(), tracker.health);
-      const changes = combatChanges(confirmed, snapshot);
-      if (Object.keys(changes).length) await update(publicRef, changes);
+      const encounter = tracker.snapshot();
+      const snapshot = projectCombat(encounter, tracker.health);
+      const staff = shareStaff() ? projectStaff(encounter) : {};
+      const changes = {};
+      for (const [path, value] of Object.entries(combatChanges(confirmed, snapshot))) {
+        changes[`combatPublic/${roomId}/${path}`] = value;
+      }
+      for (const [path, value] of Object.entries(combatChanges({ combatants: confirmedStaff }, { combatants: staff }))) {
+        changes[`roomStaff/${roomId}/${path.slice('combatants/'.length)}`] = value;
+      }
+      if (Object.keys(changes).length) await update(ref(db), changes);
       confirmed = snapshot;
+      confirmedStaff = staff;
       errorShown = false;
     } catch {
       if (!stopped && !errorShown) {
@@ -42,8 +57,11 @@ export function publishCombat(roomId, tracker, reportError) {
 
   const unsubscribe = tracker.onChange(schedule);
   schedule();
-  return () => {
-    stopped = true;
-    unsubscribe();
+  return {
+    refresh: schedule,
+    stop() {
+      stopped = true;
+      unsubscribe();
+    },
   };
 }

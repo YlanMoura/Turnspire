@@ -86,3 +86,31 @@ a.room-action { display: inline-grid; place-items: center; text-align: center; t
 .room-entry-status { display: inline-block; margin-top: 4px; color: var(--room-gold); font-size: 11px; font-weight: 700; }
 .room-entry .room-actions { grid-column: 2; }
 #openRoomHost { min-width: 96px; justify-content: center; }
+.player-actions [hidden], .room-members[hidden] { display: none; }
+.room-members { padding: 16px; border-top: 1px solid var(--room-line); }
+.room-members h3 { margin: 0 0 10px; font-size: .95rem; }
+.room-members ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.room-members li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--room-line); border-radius: 10px; }
+.room-members strong { display: block; font-size: .82rem; overflow-wrap: anywhere; }
+.room-members small { display: flex; gap: 5px; align-items: center; margin-top: 3px; color: var(--room-muted); font-size: .72rem; }
+.room-members i { width: 7px; height: 7px; border-radius: 50%; background: var(--room-muted); }
+.room-members i.online { background: #7be7a8; }
+.room-members button { flex-shrink: 0; }
+.room-combatant-form, .room-moderator-controls { display: grid; gap: 12px; margin-top: 18px; }
+.room-combatant-form .token-preview { width: 58px; height: 58px; object-fit: cover; }
+.token-picker.room-token-picker { display: flex; align-items: center; }
+.room-token-picker > div { flex: 1; min-width: 0; }
+.room-effect-fieldset { min-width: 0; display: grid; gap: 8px; border: 1px solid var(--room-line); border-radius: 12px; padding: 10px; }
+.room-effect-fieldset legend { padding: 0 5px; }
+.room-effect-fieldset .condition-button[aria-pressed=true] { border-color: var(--room-gold); color: var(--room-gold); }
+.room-custom-effect { display: grid; gap: 6px; grid-template-columns: minmax(0, 1fr) 46px auto; }
+.room-combatant-form .room-message:empty, #moderatorStatus:empty { display: none; }
+#moderatorSubmissions { display: grid; gap: 8px; }
+.room-account-fields { margin: 14px 0; padding: 0; border: 0; display: grid; gap: 8px; min-width: 0; }
+#playerAccountMessage:empty { display: none; }
+.player-directory { margin-top: 16px; padding: 12px; border: 1px solid var(--room-line); border-radius: 12px; }
+.player-directory summary { cursor: pointer; font-weight: 750; }
+.player-directory ul { padding-left: 20px; margin: 10px 0; overflow-wrap: anywhere; }
+.player-directory li + li { margin-top: 6px; }
+.player-directory li .room-action { margin-left: 8px; }
+#playerRecovery { grid-template-columns: minmax(0, 1fr); }

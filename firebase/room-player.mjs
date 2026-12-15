@@ -1,9 +1,14 @@
 import { onAuthStateChanged, signInAnonymously } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-auth.js';
-import { onValue, ref, serverTimestamp, set } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js';
+import { onValue, ref, serverTimestamp, set, update } from 'https://www.gstatic.com/firebasejs/12.5.0/firebase-database.js';
 import { auth, db, describeRoll, escapeHtml, newId } from './firebase-room.mjs';
-import { readPublicCombat } from './combat-public.mjs';
+import { readPublicCombat, roomCombatantKey } from './combat-public.mjs';
+import { initializeRoomEditor } from './room-editor.mjs';
+import { initializeModerator } from './room-moderator.mjs';
+import { watchPlayerSession } from './room-session.mjs';
+import { initializePlayerAccount } from './player-account.mjs';
+import { playerNick } from './player-identity.mjs';
 
-export function initializePlayer(onCombat) {
+export function initializePlayer(onCombat, editorOptions) {
   const roomId = location.hash.slice(1);
   const roomStatus = document.getElementById('playerRoomStatus');
   const openInitiative = document.getElementById('openPlayerInitiative');
@@ -16,19 +21,109 @@ export function initializePlayer(onCombat) {
   const manualTotal = document.getElementById('manualTotal');
   const submit = document.getElementById('submitInitiative');
   const receipt = document.getElementById('playerReceipt');
+  const openMyCombatant = document.getElementById('openMyCombatant');
   let open = false;
   let connecting = true;
   let entry = null;
   let entryRef = null;
   let sending = false;
   let unavailable = false;
+  let connected = false;
+  let session = null;
+  let profileRef = null;
+  let profile = {};
+  let profileLoaded = false;
+  let profileSeeded = false;
+  let nameEdited = false;
+  let bonusEdited = false;
+  let actionReceipt = null;
+  let expiration;
+  let actionMessage = '';
+  let sendingAction = false;
+  let combat = readPublicCombat(null);
+  let previousCharacters = {};
+  let canModerate = false;
+  let stopStaff;
+  let stopEntries;
+  const waitingAction = () => sendingAction || (
+    ['pending', 'processing'].includes(actionReceipt?.status) && Date.now() - actionReceipt.time < 120_000
+  );
+
+  function saveProfile(changes) {
+    if (!profileRef) return;
+    return update(profileRef, changes).catch(() => {
+      actionMessage = 'Não foi possível salvar as preferências da conta.';
+      render();
+    });
+  }
+
+  function rememberCharacter({ name, hpMax, token }) {
+    if (!profileRef) return;
+    const max = hpMax || null;
+    const portrait = token?.startsWith('data:image/webp;base64,') ? token : null;
+    const saved = profile.character || {};
+    if (name !== saved.name || max !== (saved.hpMax || null) || portrait !== (saved.token || null)) {
+      saveProfile({ 'character/name': name, 'character/hpMax': max, 'character/token': portrait });
+    }
+  }
+
+  async function sendAction(kind, fields, values) {
+    if (!connected || unavailable || !session || waitingAction() || (kind !== 'self' && !canModerate)) return false;
+    sendingAction = true;
+    actionMessage = 'Enviando alteração…';
+    render();
+    try {
+      await session.send(kind, fields);
+      if (kind === 'self' && values) rememberCharacter(values);
+      return true;
+    } catch {
+      actionMessage = 'Alteração não enviada.';
+      return false;
+    } finally {
+      sendingAction = false;
+      render();
+    }
+  }
+
+  const editor = initializeRoomEditor(editorOptions, sendAction);
+  const moderation = initializeModerator(sendAction, editor);
+
+  function ownCombatant() {
+    if (unavailable) return null;
+    const submissions = Object.keys(previousCharacters);
+    if (entry?.status === 'accepted') submissions.unshift(entry.id);
+    for (const submission of submissions) {
+      const bound = previousCharacters[submission];
+      if (typeof bound !== 'string') continue;
+      const id = roomCombatantKey(bound);
+      const person = combat.combatants.find(item => item.id === id && item.type === 'player');
+      if (person) return { ...person, submission };
+    }
+    return null;
+  }
+
+  openMyCombatant.addEventListener('click', () => {
+    const person = ownCombatant();
+    if (person) editor.open(person, 'self', person.submission);
+  });
 
   function render() {
     form.hidden = !open || (entry !== null && entry.status !== 'declined');
     submit.disabled = sending;
     openInitiative.disabled = connecting || unavailable;
     openInitiative.textContent = entry ? 'Minha iniciativa' : 'Enviar iniciativa';
-    roomStatus.textContent = unavailable ? 'Convite indisponível' : connecting ? 'Conectando à sala…' : 'Sala conectada';
+    roomStatus.textContent = unavailable ? 'Convite indisponível'
+      : connecting ? 'Conectando à sala…' : !connected ? 'Reconectando à sala…' : actionMessage || 'Sala conectada';
+    const person = ownCombatant();
+    if (person && profileLoaded && !profileSeeded) {
+      profileSeeded = true;
+      if (!profile.character?.name) rememberCharacter(person);
+    }
+    openMyCombatant.hidden = !person;
+    editor.checkAccess(person, canModerate, combat.combatants);
+    editor.setWaiting(waitingAction() || !connected);
+    moderation.setCollection(open);
+    moderation.setStatus(actionMessage, waitingAction() || !connected);
     receipt.hidden = !entry;
     if (entry) {
       const status = { pending: 'Aguardando o mestre', accepted: 'Aceita pelo mestre', declined: 'O mestre pediu outro envio' }[entry.status];
@@ -41,6 +136,8 @@ export function initializePlayer(onCombat) {
   }
 
   openInitiative.addEventListener('click', () => dialog.showModal());
+  nameInput.addEventListener('input', () => { nameEdited = true; });
+  bonus.addEventListener('input', () => { bonusEdited = true; });
   document.getElementById('closePlayerInitiative').addEventListener('click', () => dialog.close());
   window.addEventListener('hashchange', () => location.reload());
 
@@ -74,6 +171,10 @@ export function initializePlayer(onCombat) {
     sending = true;
     render();
     try {
+      const changes = {};
+      if (name !== profile.character?.name) changes.character = { name };
+      if (!manual && profile.bonus !== modifier) changes.bonus = modifier;
+      if (profileRef && Object.keys(changes).length) await saveProfile(changes);
       await set(entryRef, {
         id: newId(), name, mode, die1, die2, bonus: modifier, total,
         status: 'pending', timestamp: serverTimestamp(),
@@ -93,9 +194,65 @@ export function initializePlayer(onCombat) {
       if (!nameInput.value && entry?.name) nameInput.value = entry.name;
       render();
     });
-    onValue(ref(db, `combatPublic/${roomId}`), snapshot => onCombat(readPublicCombat(snapshot.val())), () => {
-      onCombat(readPublicCombat(null));
+    onValue(ref(db, `rooms/${roomId}/characters/${user.uid}`), snapshot => {
+      previousCharacters = snapshot.val() || {};
+      render();
+    }, () => {
+      previousCharacters = {};
+      render();
     });
+    function receiveCombat(snapshot) {
+      combat = readPublicCombat(snapshot);
+      onCombat(combat);
+      moderation.updateCombat(combat);
+      render();
+    }
+    onValue(ref(db, `combatPublic/${roomId}`), snapshot => receiveCombat(snapshot.val()), () => {
+      receiveCombat(null);
+    });
+    function setRole(value) {
+      if (canModerate === value) return;
+      canModerate = value;
+      moderation.setRole(value);
+      stopStaff?.();
+      stopEntries?.();
+      if (value) {
+        stopStaff = onValue(ref(db, `roomStaff/${roomId}`), snapshot => moderation.updateStaff(snapshot.val() || {}), () => moderation.updateStaff({}));
+        stopEntries = onValue(ref(db, `rooms/${roomId}/submissions`), snapshot => moderation.updateSubmissions(snapshot.val() || {}), () => moderation.updateSubmissions({}));
+      }
+      render();
+    }
+    session = watchPlayerSession(roomId, user.uid, {
+      onRole: setRole,
+      onConnection(value) { connected = value; render(); },
+      onReceipt(value) {
+        clearTimeout(expiration);
+        actionReceipt = value;
+        if (waitingAction() && ['pending', 'processing'].includes(value?.status)) {
+          actionMessage = 'Aguardando confirmação do mestre…';
+          expiration = setTimeout(() => {
+            actionMessage = 'O mestre não confirmou a alteração. Confira o combate antes de reenviar.';
+            render();
+          }, Math.max(0, value.time + 120_000 - Date.now()));
+        } else {
+          actionMessage = value?.status === 'applied' ? 'Alteração aplicada.'
+            : value?.status === 'rejected' ? 'Alteração recusada. Confira o encontro e suas permissões.'
+              : value ? 'O mestre não confirmou a última alteração.' : '';
+        }
+        render();
+      },
+    });
+    const nick = initializePlayerAccount(user, () => session.leave());
+    if (nick) {
+      profileRef = ref(db, `playerProfiles/${user.uid}`);
+      onValue(profileRef, snapshot => {
+        profile = snapshot.val() || {};
+        profileLoaded = true;
+        if (!entry && !nameEdited && profile.character?.name) nameInput.value = profile.character.name;
+        if (!bonusEdited && Number.isInteger(profile.bonus)) bonus.value = profile.bonus;
+        render();
+      });
+    }
     onValue(ref(db, `rooms/${roomId}/open`), snapshot => {
       open = snapshot.val() === true;
       connecting = false;
@@ -104,8 +261,8 @@ export function initializePlayer(onCombat) {
       open = false;
       connecting = false;
       unavailable = true;
-      onCombat(readPublicCombat(null));
-      render();
+      setRole(false);
+      receiveCombat(null);
     });
   }
 
@@ -113,10 +270,18 @@ export function initializePlayer(onCombat) {
     roomStatus.textContent = 'Abra o convite enviado pelo mestre.';
     message.textContent = 'Abra o link de convite que o mestre enviou.';
   } else {
-    const stop = onAuthStateChanged(auth, async user => {
-      stop();
+    let activeUid = null;
+    let starting = false;
+    onAuthStateChanged(auth, async user => {
+      if (activeUid) {
+        if (user?.uid !== activeUid) location.reload();
+        return;
+      }
+      if (starting) return;
+      starting = true;
       try {
-        const player = user?.isAnonymous ? user : (await signInAnonymously(auth)).user;
+        const player = user && (user.isAnonymous || playerNick(user.email)) ? user : (await signInAnonymously(auth)).user;
+        activeUid = player.uid;
         openRoom(player);
       } catch {
         roomStatus.textContent = 'Não foi possível entrar. Recarregue a página.';

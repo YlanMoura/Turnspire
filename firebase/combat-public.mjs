@@ -7,7 +7,7 @@ export function publicPortrait(token) {
   return typeof token === 'string' && token.length <= portraitLimit && portraitPattern.test(token) ? token : '';
 }
 
-function roomCombatantKey(id) {
+export function roomCombatantKey(id) {
   return 'c' + encodeURIComponent(String(id)).replaceAll('.', '%2E');
 }
 
@@ -25,6 +25,8 @@ function publicFields(person, healthStatus) {
   };
   const token = publicPortrait(person.token);
   if (token) result.token = token;
+  const healthMode = person.healthMode ?? person.healthStatus;
+  if (canShareHp(type) && (healthMode === 'auto' || publicHealth.has(healthMode))) result.healthMode = healthMode;
   if (canShareHp(type) && Number.isSafeInteger(person.hpMax) && person.hpMax > 0) {
     result.hpMax = person.hpMax;
     result.hp = Number.isSafeInteger(person.hp) ? Math.min(person.hpMax, Math.max(0, person.hp)) : 0;
@@ -35,6 +37,15 @@ function publicFields(person, healthStatus) {
     color: /^#[a-fA-F0-9]{6}$/.test(effect.color) ? effect.color : '#9a6cff',
   }));
   return result;
+}
+
+export function projectStaff(encounter) {
+  return Object.fromEntries(encounter.combatants.map(person => [roomCombatantKey(person.id), {
+    notes: String(person.notes ?? '').slice(0, 1500),
+    hp: Number.isSafeInteger(person.hp) ? person.hp : 0,
+    hpMax: Number.isSafeInteger(person.hpMax) ? person.hpMax : 0,
+    healthMode: person.healthStatus || 'healthy',
+  }]));
 }
 
 export function projectCombat(encounter, getHealth) {

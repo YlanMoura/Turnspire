@@ -7,7 +7,9 @@ Turnspire é uma aplicação web para organizar combates e fichas de RPG. Abre l
 - Organizador de iniciativa com turnos, rodadas, troca de posições, retratos, pontos de vida e condições.
 - Fichas de personagem com edição visual, duplicação e backup em JSON.
 - Salas online com convite. Jogadores podem informar a iniciativa ou rolar com bônus e vantagem, acompanhar o combate e consultar alvos de forma independente.
-- Controle do combate pelo mestre e sincronização do estado público em tempo real. As anotações permanecem no navegador do mestre, e os PV exatos são compartilhados apenas para personagens jogadores.
+- Conta de jogador por nick e senha, com opção de continuar como visitante. O navegador mantém a sessão aberta. A conta recupera o nome do último personagem, o retrato, o máximo de PV e o bônus de iniciativa em outros navegadores. PV atuais, condições e resultado da iniciativa pertencem ao encontro.
+- Controle do combate pelo mestre e sincronização em tempo real. Em **Meu personagem**, o jogador pode corrigir a iniciativa, atualizar os PV, trocar o retrato e editar condições depois que o mestre inserir seu personagem.
+- A barra lateral do mestre exibe os jogadores online e permite conceder ou revogar o cargo de moderador. Moderadores operam o combate e a coleta de iniciativas, com acesso aos PV privados e às notas do encontro enquanto têm o cargo. Jogadores comuns veem apenas os PV exatos dos personagens jogadores e os dados públicos.
 
 ## Tecnologias
 
@@ -37,11 +39,13 @@ npx --yes firebase-tools@15.37.0 emulators:start --only hosting,auth,database --
 
 Abra [http://127.0.0.1:5000](http://127.0.0.1:5000/) e use **Sala online → Entrar como mestre de teste → Criar sala**. O botão **Abrir como jogador** abre o convite em outra aba. A prévia usa o projeto de demonstração e os emuladores locais.
 
+Para simular dois jogadores no mesmo computador, cole o mesmo convite em perfis diferentes do navegador ou abra um jogador em uma janela normal e outro em uma janela anônima. Abas da mesma janela compartilham a sessão. Em cada sessão, confira o cadastro, envie uma iniciativa e aceite-a na tela do mestre. Depois, teste **Meu personagem** e a promoção e revogação de um moderador.
+
 ## Firebase e build
 
 O arquivo `firebase.json` descreve o Hosting, o Realtime Database e os emuladores. O código em `firebase/rules.mjs` gera as regras do banco. O build de teste gera a área `.firebase/turnspire-emulator-site/` e a configuração do emulador.
 
-Para preparar um build de produção, use um projeto Firebase com o Hosting, um app Web, o Realtime Database e os provedores de autenticação **Google** e **Anônimo**. Copie `firebase/turnspire-live.example.json` para `.firebase/turnspire-live.json` e preencha os dois campos abaixo.
+Para preparar um build de produção, use um projeto Firebase com o Hosting, um app Web, o Realtime Database e os provedores de autenticação **Google**, **Anônimo** e **E-mail/senha**. No Firebase Console, o último fica em **Authentication → Método de login → E-mail/senha**. O Turnspire usa um endereço interno de autenticação a partir do nick, então o jogador informa apenas o nick e a senha. Copie `firebase/turnspire-live.example.json` para `.firebase/turnspire-live.json` e preencha os dois campos abaixo.
 
 - `config` com a configuração pública do app Web, incluindo `databaseURL` da instância Realtime Database.
 - `ownerEmail` com o e-mail da conta Google do mestre. O build usa esse valor nas regras. Mantenha o arquivo preenchido na pasta local ignorada pelo Git.
@@ -53,6 +57,18 @@ node firebase/build.mjs
 ```
 
 Esse comando gera `.firebase/turnspire-site/`, `.firebase/turnspire-live.firebase.json` e as regras correspondentes. A página de convite `sala.html` é gerada a partir dos painéis de combate e do formulário de iniciativa. O build gera arquivos locais.
+
+Nas versões que mudam as permissões da sala, publique as regras do Realtime Database junto da atualização do site. Um deploy somente do Hosting não instala as regras. O navegador do mestre aplica as ações enviadas pelos jogadores e moderadores enquanto está conectado à sala.
+
+### Ajuda com contas
+
+Em **Sala online → Contas dos jogadores**, o mestre encontra os nicks cadastrados. O Firebase Authentication guarda as credenciais. Para recuperar o acesso de um jogador, rode o comando abaixo no Google Cloud Shell, na pasta do projeto, com uma conta que tenha permissão de consultar e atualizar usuários no Firebase Authentication.
+
+```sh
+node firebase/reset-player-password.mjs NICK --project ID_DO_PROJETO
+```
+
+O comando gera uma nova senha e preserva os personagens e permissões ligados à conta. Envie a senha diretamente ao jogador, que pode trocá-la na própria tela de conta. Para testar a recuperação no emulador local, use `--emulator` no lugar de `--project ID_DO_PROJETO`.
 
 ## Validação
 

@@ -17,7 +17,11 @@ if (!config?.projectId || !config.apiKey || !config.authDomain || !config.databa
 }
 
 await mkdir(site, { recursive: true });
-const roomFiles = ['salas.css', 'firebase-room.mjs', 'room-host.mjs', 'room-player.mjs', 'combat-public.mjs', 'combat-sync.mjs'];
+const roomFiles = [
+  'salas.css', 'firebase-room.mjs', 'room-host.mjs', 'room-player.mjs', 'combat-public.mjs', 'combat-sync.mjs',
+  'room-session.mjs', 'room-editor.mjs', 'room-moderator.mjs',
+  'player-account.mjs', 'player-identity.mjs',
+];
 const publishedFiles = new Set(['index.html', 'sala.html', 'firebase-config.mjs', ...roomFiles]);
 if ((await readdir(site)).some(name => !publishedFiles.has(name))) {
   throw new Error('A pasta de publicação contém arquivos que não fazem parte do Turnspire.');
@@ -27,6 +31,9 @@ const initiativeDialog = await readFile(new URL('firebase/sala.html', root), 'ut
 const playerHeader = `<div class="player-actions">
         <span class="player-room-status" id="playerRoomStatus" role="status">Conectando à sala…</span>
         <button class="btn primary" type="button" id="openPlayerInitiative" disabled>Enviar iniciativa</button>
+        <button class="btn violet" type="button" id="openMyCombatant" hidden>Meu personagem</button>
+        <button class="btn violet" type="button" id="openModerator" hidden>Moderação</button>
+        <button class="btn violet" type="button" id="openPlayerAccount" hidden>Entrar ou cadastrar</button>
       </div>`;
 const playerPage = encounterPage
   .replace('<html lang="pt-BR">', '<html lang="pt-BR" class="player-view">')
@@ -55,7 +62,7 @@ const deployConfig = {
 if (emulated) deployConfig.emulators = base.emulators;
 else {
   Object.assign(deployConfig, {
-    auth: { providers: { anonymous: true, googleSignIn: {
+    auth: { providers: { anonymous: true, emailPassword: true, googleSignIn: {
       oAuthBrandDisplayName: 'Turnspire Studio',
       supportEmail: ownerEmail,
     } } },
