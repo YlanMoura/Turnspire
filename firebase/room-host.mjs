@@ -6,6 +6,7 @@ import { playerEmail } from './player-identity.mjs';
 import { publishCombat } from './combat-sync.mjs';
 import { roomCombatantKey } from './combat-public.mjs';
 import { watchHostSession } from './room-session.mjs';
+import { changeCombatHp, setCombatCondition } from './combat-actions.mjs';
 
 export function initializeHost(trigger, tracker) {
   const dialog = document.createElement('dialog');
@@ -125,6 +126,7 @@ export function initializeHost(trigger, tracker) {
         let actions = '';
         if (pending) actions = button('accept', 'Aceitar e inserir', 'room-primary') + button('decline', 'Pedir outro envio');
         if (canImport) actions = button('insert', 'Inserir na fila', 'room-primary');
+        if (accepted && boundId(uid, entry)) actions += button('inspiration', 'Alternar Inspiração Heroica');
         const status = { pending: 'Pendente', accepted: 'Aceita', declined: 'Aguardando reenvio' }[entry.status];
         return `<article class="room-entry" data-uid="${escapeHtml(uid)}">
           <div class="room-score">${entry.total}</div>
@@ -142,6 +144,8 @@ export function initializeHost(trigger, tracker) {
           <div class="room-link"><input id="hostInvite" value="${inviteLink}" readonly>${inviteAction}</div>
           ${emulated ? '<small class="room-preview">Use a versão publicada para enviar convites a outros computadores.</small>' : ''}
           <div class="room-actions">
+            ${button('members', 'Jogadores online')}
+            ${button('end-turn-setting', room.allowEndTurn ? 'Restringir fim de turno' : 'Permitir fim de turno pelo jogador')}
             ${button('toggle', room.open ? 'Fechar envios' : 'Abrir envios')}
             ${button('reset', 'Nova coleta')}
             ${button('logout', 'Sair')}
@@ -294,6 +298,8 @@ export function initializeHost(trigger, tracker) {
 
   async function applyRoomAction(command, own) {
     if (!room) return false;
+    if (command.endTurn && (room.allowEndTurn !== true ||
+      (await get(ref(db, `rooms/${roomId}/allowEndTurn`))).val() !== true)) return false;
     if (!own) {
       if (['accept', 'decline', 'insert'].includes(command.kind)) {
         return applyDecision(command.target, command.kind, command.submission);
@@ -307,7 +313,8 @@ export function initializeHost(trigger, tracker) {
         return true;
       }
     }
-    return tracker.apply(own ? { ...command, target: roomCombatantKey(command.target) } : command, own, roomCombatantKey);
+    const change = own ? { ...command, target: roomCombatantKey(command.target) } : command;
+    return tracker.apply(change, own, roomCombatantKey, changeCombatHp, setCombatCondition);
   }
 
   dialog.addEventListener('click', async event => {
@@ -315,6 +322,12 @@ export function initializeHost(trigger, tracker) {
     if (!control) return;
     const action = control.dataset.roomAction;
     if (action === 'close') return dialog.close();
+    if (action === 'members') {
+      dialog.close();
+      members.scrollIntoView({ block: 'nearest' });
+      document.getElementById('roomMembersHeading').focus({ preventScroll: true });
+      return;
+    }
     if (action === 'copy') {
       try {
         await navigator.clipboard.writeText(invite());
@@ -332,6 +345,17 @@ export function initializeHost(trigger, tracker) {
     busy = true;
     try {
       switch (action) {
+        case 'end-turn-setting':
+          await set(ref(db, `rooms/${roomId}/allowEndTurn`), room.allowEndTurn !== true);
+          break;
+        case 'inspiration': {
+          const entry = room?.submissions?.[uid];
+          if (entry && boundId(uid, entry)) {
+            const result = await runTransaction(ref(db, `roomInspiration/${roomId}/${uid}/${entry.id}`), current => current !== true);
+            message.textContent = result.snapshot.val() === true ? 'Inspiração concedida.' : 'Inspiração removida.';
+          }
+          break;
+        }
         case 'login': {
           if (emulated) {
             const demoUser = { sub: 'turnspire-local-host', email: 'mestre@example.test', email_verified: true };

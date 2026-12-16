@@ -31,10 +31,22 @@ function publicFields(person, healthStatus) {
     result.hpMax = person.hpMax;
     result.hp = Number.isSafeInteger(person.hp) ? Math.min(person.hpMax, Math.max(0, person.hp)) : 0;
   }
+  if (type === 'player') {
+    if (Number.isSafeInteger(person.tempHp) && person.tempHp > 0) result.tempHp = person.tempHp;
+    if (Number.isSafeInteger(person.armorClass) && person.armorClass >= 0) result.armorClass = person.armorClass;
+  }
+  if (person.turnStarts) result.turnStarts = person.turnStarts;
+  if (person.turnEnds) result.turnEnds = person.turnEnds;
   const effects = Object.values(person.effects || {}).filter(effect => typeof effect?.label === 'string' && effect.label.trim());
   if (effects.length) result.effects = effects.map(effect => ({
     label: effect.label.trim().slice(0, 24),
     color: /^#[a-fA-F0-9]{6}$/.test(effect.color) ? effect.color : '#9a6cff',
+    ...(effect.mode ? { mode: effect.mode } : {}),
+    ...(effect.icon ? { icon: effect.icon } : {}),
+    ...(effect.untilTarget ? { untilTarget: effect.untilTarget } : {}),
+    ...(Number.isSafeInteger(effect.duration) ? { duration: effect.duration } : {}),
+    ...(Number.isSafeInteger(effect.intensity) ? { intensity: effect.intensity } : {}),
+    ...(effect.concentration === true ? { concentration: true } : {}),
   }));
   return result;
 }
@@ -51,16 +63,27 @@ export function projectStaff(encounter) {
 export function projectCombat(encounter, getHealth) {
   const order = [];
   const combatants = {};
+  const completed = encounter.turnClock?.completedByRound?.[encounter.round] || [];
   for (const person of encounter.combatants) {
     const id = roomCombatantKey(person.id);
     order.push(id);
-    combatants[id] = publicFields(person, getHealth(person));
+    const effects = (person.effects || []).map(effect => {
+      if (effect.expiry?.mode === 'round') return {
+        ...effect, duration: Math.max(0, effect.expiry.at - (encounter.turnClock?.roundTick || 0)),
+      };
+      return effect;
+    });
+    combatants[id] = publicFields({ ...person, effects }, getHealth(person));
   }
   return {
     version: 1,
     round: counter(encounter.round),
     turn: counter(encounter.turn),
     activeId: encounter.activeId == null ? '' : roomCombatantKey(encounter.activeId),
+    cycle: encounter.turnClock?.cycle || '',
+    cursor: encounter.turnClock?.cursor || '',
+    roundTick: encounter.turnClock?.roundTick || 0,
+    ...(completed.length ? { completed: completed.map(roomCombatantKey) } : {}),
     ...(order.length ? { order, combatants } : {}),
   };
 }
@@ -80,6 +103,11 @@ export function readPublicCombat(snapshot) {
     activeId: typeof data.activeId === 'string' && data.activeId ? data.activeId : null,
     round: counter(data.round),
     turn: counter(data.turn),
+    cycle: data.cycle || '',
+    cursor: data.cursor || '',
+    roundTick: data.roundTick || 0,
+    completed: data.cycle ? Object.values(data.completed || {}) : null,
+    revision: data.revision || 0,
   };
 }
 
@@ -88,13 +116,14 @@ function sameValue(before, after) {
   if (!Array.isArray(before) || !Array.isArray(after) || before.length !== after.length) return false;
   return before.every((value, index) => {
     const next = after[index];
-    return typeof value === 'string' ? value === next : value?.label === next?.label && value?.color === next?.color;
+    return typeof value === 'string' ? value === next :
+      ['label', 'color', 'mode', 'duration', 'intensity', 'concentration', 'icon', 'untilTarget'].every(key => value?.[key] === next?.[key]);
   });
 }
 
 export function combatChanges(before, after) {
   const changes = {};
-  for (const key of ['version', 'round', 'turn', 'activeId', 'order']) {
+  for (const key of ['version', 'round', 'turn', 'activeId', 'order', 'cycle', 'cursor', 'roundTick', 'revision', 'completed']) {
     if (!sameValue(before[key], after[key])) changes[key] = after[key] ?? null;
   }
   const oldRoster = before.combatants ?? {};

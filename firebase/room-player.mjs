@@ -7,8 +7,10 @@ import { initializeModerator } from './room-moderator.mjs';
 import { watchPlayerSession } from './room-session.mjs';
 import { initializePlayerAccount } from './player-account.mjs';
 import { playerNick } from './player-identity.mjs';
+import { initializePersonalCombat } from './personal-combat.mjs';
+import { initializePersonalTurn } from './personal-turn.mjs';
 
-export function initializePlayer(onCombat, editorOptions) {
+export function initializePlayer(onCombat, editorOptions, onLifePreview, onOwnCombatant) {
   const roomId = location.hash.slice(1);
   const roomStatus = document.getElementById('playerRoomStatus');
   const openInitiative = document.getElementById('openPlayerInitiative');
@@ -22,6 +24,8 @@ export function initializePlayer(onCombat, editorOptions) {
   const submit = document.getElementById('submitInitiative');
   const receipt = document.getElementById('playerReceipt');
   const openMyCombatant = document.getElementById('openMyCombatant');
+  const characterCard = document.getElementById('myCharacter');
+  const characterStatus = document.getElementById('myCharacterStatus');
   let open = false;
   let connecting = true;
   let entry = null;
@@ -40,9 +44,12 @@ export function initializePlayer(onCombat, editorOptions) {
   let expiration;
   let actionMessage = '';
   let sendingAction = false;
+  let confirmation;
   let combat = readPublicCombat(null);
   let previousCharacters = {};
   let canModerate = false;
+  let allowEndTurn = false;
+  let companion;
   let stopStaff;
   let stopEntries;
   const waitingAction = () => sendingAction || (
@@ -57,35 +64,57 @@ export function initializePlayer(onCombat, editorOptions) {
     });
   }
 
-  function rememberCharacter({ name, hpMax, token }) {
+  function rememberCharacter({ name, hpMax, token, armorClass }) {
     if (!profileRef) return;
     const max = hpMax || null;
     const portrait = token?.startsWith('data:image/webp;base64,') ? token : null;
     const saved = profile.character || {};
-    if (name !== saved.name || max !== (saved.hpMax || null) || portrait !== (saved.token || null)) {
-      saveProfile({ 'character/name': name, 'character/hpMax': max, 'character/token': portrait });
+    const ca = Number.isSafeInteger(armorClass) && armorClass >= 0 ? armorClass : null;
+    if (name !== saved.name || max !== (saved.hpMax || null) || portrait !== (saved.token || null) || ca !== (saved.armorClass ?? null)) {
+      saveProfile({ 'character/name': name, 'character/hpMax': max, 'character/token': portrait, 'character/armorClass': ca });
     }
   }
 
-  async function sendAction(kind, fields, values) {
+  async function sendAction(kind, fields, values, immediate = false) {
     if (!connected || unavailable || !session || waitingAction() || (kind !== 'self' && !canModerate)) return false;
     sendingAction = true;
     actionMessage = 'Enviando alteração…';
     render();
+    const id = newId();
+    let timer;
     try {
-      await session.send(kind, fields);
+      if (immediate) {
+        const receipt = new Promise(resolve => {
+          confirmation = { id, resolve, expectsLife: Object.hasOwn(fields, 'hpDelta') };
+          timer = setTimeout(() => resolve(false), 120_000);
+        });
+        const sent = session.send(kind, fields, id, true);
+        return await Promise.race([sent.then(() => receipt), receipt]);
+      }
+      await session.send(kind, fields, id);
       if (kind === 'self' && values) rememberCharacter(values);
       return true;
     } catch {
       actionMessage = 'Alteração não enviada.';
       return false;
     } finally {
+      clearTimeout(timer);
+      if (confirmation?.id === id) confirmation = null;
       sendingAction = false;
       render();
     }
   }
 
-  const editor = initializeRoomEditor(editorOptions, sendAction);
+  const turnUi = initializePersonalTurn(sendAction);
+  const editor = initializeRoomEditor(document.getElementById('roomEditor'), editorOptions, sendAction);
+  const characterEditor = initializeRoomEditor(document.getElementById('myCharacterEditor'), {
+    ...editorOptions,
+    describeCondition: label => companion?.conditionInfo(label),
+    onLifePreview(life) {
+      const person = ownCombatant();
+      onLifePreview(life && person ? { id: person.id, ...life } : null);
+    },
+  }, sendAction);
   const moderation = initializeModerator(sendAction, editor);
 
   function ownCombatant() {
@@ -103,8 +132,9 @@ export function initializePlayer(onCombat, editorOptions) {
   }
 
   openMyCombatant.addEventListener('click', () => {
-    const person = ownCombatant();
-    if (person) editor.open(person, 'self', person.submission);
+    document.querySelector('#playerNavigation [data-player-section="personagem"]')?.click();
+    characterCard.scrollIntoView({ block: 'nearest' });
+    document.getElementById('myCharacterHeading').focus({ preventScroll: true });
   });
 
   function render() {
@@ -115,12 +145,30 @@ export function initializePlayer(onCombat, editorOptions) {
     roomStatus.textContent = unavailable ? 'Convite indisponível'
       : connecting ? 'Conectando à sala…' : !connected ? 'Reconectando à sala…' : actionMessage || 'Sala conectada';
     const person = ownCombatant();
+    onOwnCombatant(person?.id || null);
+    turnUi.render(combat, person, allowEndTurn, waitingAction() || !connected);
+    companion?.update(person, combat);
     if (person && profileLoaded && !profileSeeded) {
       profileSeeded = true;
       if (!profile.character?.name) rememberCharacter(person);
     }
-    openMyCombatant.hidden = !person;
-    editor.checkAccess(person, canModerate, combat.combatants);
+    const preparing = !person && !unavailable && ['pending', 'accepted'].includes(entry?.status);
+    const saved = profile.character?.name === entry?.name ? profile.character : null;
+    const draft = preparing ? {
+      submission: entry.id, name: entry.name, initiative: entry.total,
+      hp: saved?.hpMax, hpMax: saved?.hpMax, token: saved?.token, armorClass: saved?.armorClass,
+      healthMode: saved?.hpMax ? 'auto' : 'healthy',
+    } : null;
+    characterStatus.textContent = unavailable ? 'Convite indisponível.'
+      : person ? 'Edite seu personagem na sala.'
+      : preparing ? 'Prepare seu personagem. Você pode salvar assim que o mestre inserir sua iniciativa.'
+      : connecting ? 'Conectando à sala…'
+      : open ? 'Envie sua iniciativa para vincular seu personagem.'
+      : 'Aguardando o mestre abrir os envios.';
+    openInitiative.hidden = Boolean(person && entry?.status === 'accepted');
+    characterEditor.showCharacter(person || draft, Boolean(person));
+    characterEditor.setWaiting(waitingAction() || !connected);
+    editor.checkAccess(canModerate, combat.combatants);
     editor.setWaiting(waitingAction() || !connected);
     moderation.setCollection(open);
     moderation.setStatus(actionMessage, waitingAction() || !connected);
@@ -188,6 +236,11 @@ export function initializePlayer(onCombat, editorOptions) {
   });
 
   function openRoom(user) {
+    companion = initializePersonalCombat(roomId, user.uid, { submit: sendAction, turnUi });
+    onValue(ref(db, `rooms/${roomId}/allowEndTurn`), snapshot => {
+      allowEndTurn = snapshot.val() === true;
+      render();
+    }, () => { allowEndTurn = false; render(); });
     entryRef = ref(db, `rooms/${roomId}/submissions/${user.uid}`);
     onValue(entryRef, snapshot => {
       entry = snapshot.val();
@@ -228,6 +281,11 @@ export function initializePlayer(onCombat, editorOptions) {
       onReceipt(value) {
         clearTimeout(expiration);
         actionReceipt = value;
+        const needsHostReload = value?.status === 'applied' && confirmation?.id === value.id
+          && confirmation.expectsLife && !Number.isSafeInteger(value.amount);
+        if (confirmation && value?.id === confirmation.id && ['applied', 'rejected'].includes(value.status)) {
+          confirmation.resolve(value.status === 'applied' ? value : false);
+        }
         if (waitingAction() && ['pending', 'processing'].includes(value?.status)) {
           actionMessage = 'Aguardando confirmação do mestre…';
           expiration = setTimeout(() => {
@@ -235,7 +293,8 @@ export function initializePlayer(onCombat, editorOptions) {
             render();
           }, Math.max(0, value.time + 120_000 - Date.now()));
         } else {
-          actionMessage = value?.status === 'applied' ? 'Alteração aplicada.'
+          actionMessage = needsHostReload ? 'Recarregue a página do mestre para sincronizar PV.'
+            : value?.status === 'applied' ? 'Alteração aplicada.'
             : value?.status === 'rejected' ? 'Alteração recusada. Confira o encontro e suas permissões.'
               : value ? 'O mestre não confirmou a última alteração.' : '';
         }
@@ -269,6 +328,7 @@ export function initializePlayer(onCombat, editorOptions) {
   if (!/^[a-f0-9]{32}$/.test(roomId)) {
     roomStatus.textContent = 'Abra o convite enviado pelo mestre.';
     message.textContent = 'Abra o link de convite que o mestre enviou.';
+    characterStatus.textContent = 'Abra o link de convite que o mestre enviou.';
   } else {
     let activeUid = null;
     let starting = false;
@@ -286,6 +346,7 @@ export function initializePlayer(onCombat, editorOptions) {
       } catch {
         roomStatus.textContent = 'Não foi possível entrar. Recarregue a página.';
         message.textContent = 'Não foi possível entrar na sala. Recarregue a página para tentar de novo.';
+        characterStatus.textContent = 'Não foi possível entrar. Recarregue a página.';
       }
     });
   }

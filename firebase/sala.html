@@ -62,43 +62,119 @@
       <h2 id="roomEditorTitle">Meu personagem</h2>
       <button class="room-action" type="button" id="closeRoomEditor" aria-label="Fechar editor">×</button>
     </header>
+  </dialog>
+
+  <template id="roomCombatantFields">
     <form class="room-player-form room-combatant-form">
+      <div class="field room-portrait-field">
+        <span class="field-label">Retrato</span>
+        <div class="token-picker room-token-picker">
+          <div class="token-preview room-portrait-preview">
+            <img id="roomTokenPreview" alt="Prévia do retrato" hidden>
+            <span id="roomTokenInitials" aria-hidden="true">?</span>
+          </div>
+          <div class="room-portrait-actions">
+            <input id="roomPortrait" name="portrait" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            <button class="room-action" type="button" id="roomChoosePortrait">Escolher imagem</button>
+            <p class="token-help" id="roomTokenInfo" role="status">PNG, JPEG ou WebP</p>
+            <button class="room-action" type="button" id="roomRemovePortrait" hidden>Remover retrato</button>
+          </div>
+        </div>
+      </div>
       <div class="field"><label for="roomCharacterName">Nome</label><input id="roomCharacterName" name="name" maxlength="32" required></div>
       <div class="field-row">
         <div class="field"><label for="roomCharacterInitiative">Iniciativa</label><input id="roomCharacterInitiative" name="initiative" type="number" min="-999" max="999" required></div>
         <div class="field" data-staff-field><label for="roomCharacterType">Categoria</label><select id="roomCharacterType" name="type" class="control"></select></div>
       </div>
-      <div class="field-row">
+      <div class="field-row room-hp-fields">
         <div class="field"><label for="roomCharacterHp">PV atual</label><input id="roomCharacterHp" name="hp" type="number" min="0" max="999999"></div>
         <div class="field"><label for="roomCharacterHpMax">PV máximo</label><input id="roomCharacterHpMax" name="hpMax" type="number" min="1" max="999999"></div>
       </div>
       <div class="field"><label for="roomCharacterHealth">Estado</label><select id="roomCharacterHealth" name="healthStatus" class="control"></select></div>
-      <div class="field">
-        <label for="roomPortrait">Retrato</label>
-        <div class="token-picker room-token-picker">
-          <img class="token-preview" id="roomTokenPreview" alt="Prévia do retrato" hidden>
-          <div>
-            <input id="roomPortrait" name="portrait" type="file" accept="image/png,image/jpeg,image/webp">
-            <p class="token-help" id="roomTokenInfo" role="status"></p>
-            <button class="room-action" type="button" id="roomRemovePortrait">Remover retrato</button>
-          </div>
-        </div>
-      </div>
       <div class="field" data-staff-field><label for="roomCharacterNotes">Nota do encontro</label><textarea id="roomCharacterNotes" name="notes" class="control" maxlength="1500"></textarea></div>
-      <fieldset class="room-effect-fieldset">
-        <legend>Condições</legend>
-        <div id="roomEffects" class="room-actions"></div>
-        <div id="roomConditions" class="room-actions"></div>
-        <div class="room-custom-effect">
-          <input name="customEffect" maxlength="24" aria-label="Nome do efeito personalizado" placeholder="Efeito personalizado">
-          <input name="effectColor" type="color" value="#9a6cff" aria-label="Cor do efeito">
-          <button class="room-action" type="button" id="roomAddEffect">Adicionar</button>
-        </div>
-      </fieldset>
+      <div class="room-effect-section">
+        <details class="room-effect-picker" id="roomEffectPicker">
+          <summary>
+            <span>Condições</span>
+            <span class="room-effect-count" id="roomEffectCount">Nenhuma ativa</span>
+          </summary>
+          <div class="room-effect-options">
+            <div id="roomConditions" class="room-actions"></div>
+            <div class="room-custom-effect">
+              <input name="customEffect" maxlength="24" aria-label="Nome do efeito personalizado" placeholder="Efeito personalizado">
+              <input name="effectColor" type="color" value="#9a6cff" aria-label="Cor do efeito">
+              <button class="room-action" type="button" id="roomAddEffect">Adicionar</button>
+            </div>
+          </div>
+        </details>
+        <div id="roomEffects" class="room-actions room-active-effects" role="group" aria-label="Condições ativas" hidden></div>
+      </div>
       <p id="roomEditorMessage" class="room-message" role="status"></p>
       <button id="roomSaveCombatant" class="room-action room-primary" type="submit">Salvar alterações</button>
     </form>
-  </dialog>
+  </template>
+
+  <template id="playerPortrait">
+    <div class="player-portrait">
+      <input id="roomPortrait" name="portrait" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="player-portrait-frame">
+        <button class="player-portrait-button" id="roomChoosePortrait" type="button" aria-label="Adicionar retrato">
+          <span class="player-portrait-placeholder" id="roomPortraitPlaceholder">
+            <span class="player-camera-icon" aria-hidden="true"></span>
+            Adicionar retrato
+          </span>
+          <img id="roomTokenPreview" alt="" hidden>
+          <span class="player-portrait-overlay" id="roomPortraitOverlay" aria-hidden="true" hidden>
+            <span class="player-camera-icon"></span>
+            <span class="player-portrait-edit-label">Alterar retrato</span>
+          </span>
+        </button>
+        <button class="player-portrait-remove" id="roomRemovePortrait" type="button" aria-label="Remover retrato" title="Remover retrato" hidden>×</button>
+      </div>
+      <p class="token-help player-portrait-feedback" id="roomTokenInfo" role="status"></p>
+    </div>
+  </template>
+
+  <template id="playerLifeMeter">
+    <div class="combat-life-meter" id="roomLifeMeter" data-health="neutral">
+      <span class="combat-life-fill" aria-hidden="true"></span>
+      <span class="combat-life-temp-fill" aria-hidden="true"></span>
+      <span class="combat-life-value" id="roomLifeValue">PV máximo não informado</span>
+    </div>
+    <div class="combat-life-detail" id="roomTempSummary" hidden>
+      <span id="roomTempValue"></span><span id="roomTempOverflow" hidden></span>
+    </div>
+    <div class="player-life-action">
+      <button id="roomDamage" class="room-action" type="button" aria-label="Receber dano" title="Receber dano">−</button>
+      <input id="roomLifeAmount" type="number" step="any" inputmode="numeric" aria-label="Quantidade de dano ou cura, padrão 1" placeholder="1">
+      <button id="roomHeal" class="room-action" type="button" aria-label="Recuperar vida" title="Recuperar vida">+</button>
+    </div>
+    <p class="room-message player-life-feedback" id="roomLifeFeedback" role="status"></p>
+  </template>
+
+  <template id="playerArmorField">
+    <div class="field">
+      <label for="roomArmorClass" class="player-armor-label">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3 20 6v5c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z"/></svg>
+        <abbr title="Classe de Armadura">CA</abbr>
+      </label>
+      <input id="roomArmorClass" name="armorClass" type="number" min="0" max="999" inputmode="numeric" placeholder="—">
+    </div>
+  </template>
+
+  <template id="playerTempHpField">
+    <div class="field">
+      <label for="roomTempHp" title="Pontos de vida temporários">PV temp.</label>
+      <input id="roomTempHp" name="tempHp" type="number" min="0" max="999999" inputmode="numeric">
+    </div>
+  </template>
+
+  <template id="playerConditionInfo">
+    <div id="roomConditionInfo" class="player-condition-info" hidden>
+      <div id="roomConditionTip" role="tooltip"></div>
+      <button id="roomEditEffect" class="room-action" type="button" hidden>Editar cor</button>
+    </div>
+  </template>
 
   <dialog class="room-dialog" id="roomModerator" aria-labelledby="roomModeratorTitle">
     <header class="room-host-heading">
