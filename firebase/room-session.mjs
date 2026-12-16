@@ -10,6 +10,8 @@ export function watchPlayerSession(roomId, uid, { onRole, onReceipt, onConnectio
   let connection = 0;
   let connected = false;
   let active = true;
+  let timeOffset = 0;
+  onValue(ref(db, '.info/serverTimeOffset'), snapshot => { timeOffset = snapshot.val() || 0; });
 
   async function announce() {
     const generation = ++connection;
@@ -30,8 +32,9 @@ export function watchPlayerSession(roomId, uid, { onRole, onReceipt, onConnectio
   onValue(ref(db, `roomModerators/${roomId}/${uid}`), snapshot => onRole(snapshot.val() === true), () => onRole(false));
   onValue(mailbox, snapshot => onReceipt(snapshot.val()));
   return {
-    send(kind, fields = {}) {
-      return set(mailbox, { id: newId(), time: serverTimestamp(), status: 'pending', kind, ...fields });
+    send(kind, fields = {}, id = newId(), immediate = false) {
+      const time = immediate ? Date.now() + Math.round(timeOffset) - 1000 : serverTimestamp();
+      return set(mailbox, { id, time, status: 'pending', kind, ...fields });
     },
     async leave() {
       active = false;
@@ -79,7 +82,10 @@ export function watchHostSession(roomId, { onPresence, onModerators, apply, repo
       }
       await runTransaction(snapshot.ref, current => {
         if (current?.id === request.id && current.time === request.time && current.status === 'processing') {
-          return { id: request.id, time: request.time, status: applied ? 'applied' : 'rejected' };
+          return {
+            id: request.id, time: request.time, status: applied ? 'applied' : 'rejected',
+            ...(applied && Number.isSafeInteger(applied.amount) ? { amount: applied.amount } : {}),
+          };
         }
       }, { applyLocally: false });
     }).catch(report);

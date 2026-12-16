@@ -410,24 +410,66 @@
       text-align: center;
       font-weight: 900;
     }
-    .hp-meter {
-      height: 12px;
-      border-radius: 999px;
+    .combat-life-meter {
+      position: relative;
+      isolation: isolate;
+      display: grid;
+      place-items: center;
+      min-height: 34px;
       overflow: hidden;
-      background: rgba(255,255,255,.08);
       border: 1px solid rgba(255,255,255,.08);
+      border-radius: 10px;
+      background: #120d19;
+      color: #fff7fc;
     }
-    .hp-fill {
-      height: 100%;
-      border-radius: inherit;
-      background: linear-gradient(90deg, #ff7084, #f1bd62, #6fe2a5);
-      transition: width .2s ease;
+    .combat-life-fill, .combat-life-temp-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      z-index: -1;
     }
-    .hp-caption {
-      margin-top: 8px;
-      color: var(--muted);
-      font-size: 11px;
+    .combat-life-fill {
+      width: var(--life-percent, 0%);
+      background-color: var(--life-color, transparent);
+      transition: width 250ms ease, background-color 250ms ease;
+    }
+    .combat-life-temp-fill {
+      left: var(--life-percent, 0%);
+      width: var(--temp-percent, 0%);
+      background: #247a97;
+      transition: left 250ms ease, width 250ms ease;
+    }
+    .combat-life-meter[data-health="high"] { --life-color: #267551; }
+    .combat-life-meter[data-health="medium"] { --life-color: #89601c; }
+    .combat-life-meter[data-health="low"] { --life-color: #a13754; }
+    .combat-life-meter[data-health="zero"] { border-color: #814156; color: #ffacbd; }
+    .combat-life-meter[data-health="neutral"] { color: var(--muted); }
+    .combat-life-value {
+      padding: 5px 8px;
+      font-size: 13px;
+      font-weight: 760;
+      line-height: 1.25;
       text-align: center;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px #120d19;
+    }
+    .combat-life-detail {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 9px;
+      margin-top: 4px;
+      color: #92def0;
+      font-size: 11px;
+      font-weight: 750;
+    }
+    .combat-life-detail[hidden], .combat-life-detail [hidden] { display: none; }
+    .combat-life-preview { color: var(--gold-2); }
+    .target-card > .combat-life-meter { margin-top: 9px; }
+    .turn-info .combat-life-meter { min-height: 23px; margin-top: 5px; border-radius: 7px; }
+    .turn-info .combat-life-value { padding: 3px 4px; font-size: 10px; }
+    .turn-info .combat-life-detail { font-size: 10px; }
+    @media (prefers-reduced-motion: reduce) {
+      .combat-life-fill, .combat-life-temp-fill { transition: none; }
     }
     .effects-wrap { width: min(430px, 100%); margin: 14px auto 0; }
     .effects-label {
@@ -595,7 +637,6 @@
     }
     .turn-name:hover { text-decoration: underline; text-underline-offset: 2px; }
     .turn-sub { display: flex; align-items: center; gap: 5px; margin-top: 4px; color: var(--muted); font-size: 10px; flex-wrap: wrap; overflow-wrap: anywhere; }
-    .turn-hp { color: #ffd9a0; }
     .turn-effects { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .turn-health-picker { grid-area: 2 / 2 / 3 / -1; min-width: 0; padding-right: 33px; }
     .turn-health-picker summary { cursor: pointer; list-style: none; }
@@ -699,21 +740,6 @@
       text-transform: uppercase;
       color: var(--muted);
     }
-    .target-hp-value {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-    .target-hp-value strong {
-      font-size: 28px;
-      letter-spacing: -.04em;
-    }
-    .target-hp-value span {
-      color: var(--muted);
-      font-size: 11px;
-    }
     .target-stat-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -806,9 +832,7 @@
       border-color: color-mix(in srgb, var(--health-color) 62%, transparent);
       background: color-mix(in srgb, var(--health-color) 10%, transparent);
     }
-    :is([data-health="bloodied"], [data-health="dying"]) .hp-meter { border-color: rgba(255,112,132,.25); background: rgba(255,112,132,.1); }
-    :is([data-health="bloodied"], [data-health="dying"]) .hp-fill { background: linear-gradient(90deg, #c62446, var(--red)); }
-    :is([data-health="bloodied"], [data-health="dying"]) :is([data-active-hp="hp"], .target-hp-value strong, .turn-hp) { color: #ffc4cd; }
+    :is([data-health="bloodied"], [data-health="dying"]) [data-active-hp="hp"] { color: #ffc4cd; }
     .active-vitals .health-badge { display: flex; width: max-content; max-width: 100%; margin: 9px auto 0; }
     :is(.active-card, .target-hero):is([data-health="bloodied"], [data-health="dying"], [data-health="stable"]) :is(.active-token, .target-token) {
       border-color: color-mix(in srgb, var(--health-color) 75%, transparent);
@@ -864,23 +888,20 @@
     #roomAccessDialog .modal-actions { flex-wrap: wrap; }
     .player-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
     .player-room-status { color: var(--muted); font-size: 12px; }
-    .player-view .workspace { grid-template-columns: minmax(320px, 1.2fr) minmax(260px, .95fr) minmax(235px, .8fr); }
+    .player-view .workspace { grid-template-columns: minmax(235px, .85fr) minmax(300px, 1.4fr) minmax(225px, .95fr); align-items: start; }
     .player-view .stage-panel { grid-template-rows: auto 1fr; }
     .player-view .timeline-panel { grid-template-rows: auto auto minmax(0, 1fr); }
     .player-view :is(.timeline-panel, .target-panel) { grid-column: auto; }
     .player-view .turn-health-picker { padding-right: 0; }
     .player-view .turn-item.selected { outline: 2px solid var(--blue); outline-offset: -2px; }
     .player-view .active-vitals:empty { display: none; }
-    #followPlayerTurn { margin: 0 18px 12px; justify-self: start; }
-    #followPlayerTurn[hidden] { display: none; }
-    .player-view .target-panel { grid-template-rows: auto auto minmax(0, 1fr); }
-    .player-view .target-body { grid-row: 3; }
-    @media (max-width: 900px) {
+    @media (max-width: 870px) {
       .player-view .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .player-view .target-panel { grid-column: 1 / -1; }
+      .player-view .timeline-panel { grid-column: 1 / -1; }
     }
     @media (max-width: 760px) {
       .player-view .workspace { grid-template-columns: minmax(0, 1fr); }
+      .player-view .timeline-panel { grid-column: auto; }
       .player-view .topbar { flex-wrap: wrap; }
     }
     .modal-actions { display: flex; gap: 9px; justify-content: flex-end; margin-top: 18px; }
@@ -1120,8 +1141,13 @@
     </header>
 
     <section class="workspace">
+      <!-- player:character -->
       <!-- host-only:start -->
       <aside class="panel form-panel">
+        <section class="room-members room-members-top" id="roomMembers" hidden aria-labelledby="roomMembersHeading">
+          <h3 id="roomMembersHeading" tabindex="-1">Jogadores online</h3>
+          <ul id="roomMembersList"></ul>
+        </section>
         <div class="panel-header">
           <div class="panel-title">
             <h2>Adicionar combatente</h2>
@@ -1191,10 +1217,6 @@
             <p>Os combatentes são posicionados do maior para o menor valor. Em empate, o que foi adicionado primeiro age antes.</p>
           </div>
         </form>
-        <section class="room-members" id="roomMembers" hidden aria-labelledby="roomMembersHeading">
-          <h3 id="roomMembersHeading">Jogadores online</h3>
-          <ul id="roomMembersList"></ul>
-        </section>
       </aside>
       <!-- host-only:end -->
 
@@ -1212,6 +1234,7 @@
           </div>
         </div>
 
+        <!-- player:turn -->
         <div class="active-stage" id="activeStage">
           <div class="empty-state" id="emptyState">
             <div class="empty-rune">⚔</div>
@@ -1459,6 +1482,7 @@
   </dialog>
 
   <!-- host-only:end -->
+  <!-- player:navigation -->
   <!-- player:initiative -->
   <div class="toast" id="toast"></div>
 
@@ -1625,7 +1649,14 @@
         .map(effect => ({
           id: String(effect.id || uid()),
           label: String(effect.label).trim().slice(0, 24),
-          color: /^#[0-9a-f]{6}$/i.test(effect.color || '') ? effect.color : defaultEffectColor
+          color: /^#[0-9a-f]{6}$/i.test(effect.color || '') ? effect.color : defaultEffectColor,
+          ...(effect.expiry ? { expiry: effect.expiry } : {}),
+          ...(effect.mode ? { mode: effect.mode } : {}),
+          ...(effect.icon ? { icon: effect.icon } : {}),
+          ...(effect.untilTarget ? { untilTarget: effect.untilTarget } : {}),
+          ...(Number.isSafeInteger(effect.duration) ? { duration: effect.duration } : {}),
+          ...(effect.intensity ? { intensity: effect.intensity } : {}),
+          ...(effect.concentration ? { concentration: true } : {}),
         }));
     }
 
@@ -1638,6 +1669,9 @@
         ...person,
         hp: normalizedHp,
         hpMax: normalizedMax,
+        tempHp: Number.isSafeInteger(person.tempHp) ? clamp(person.tempHp, 0, 999999) : 0,
+        armorClass: Number.isSafeInteger(person.armorClass) && person.armorClass >= 0 && person.armorClass <= 999
+          ? person.armorClass : undefined,
         healthStatus: typeof person.healthStatus === 'string' && Object.hasOwn(healthModes, person.healthStatus) ? person.healthStatus : 'healthy',
         effects: normalizeEffects(person.effects)
       };
@@ -1659,9 +1693,66 @@
       return label.normalize('NFC').toLocaleLowerCase('pt-BR');
     }
 
-    function hpRatio(person) {
-      if (!person.hpMax) return 0;
-      return clamp((person.hp / person.hpMax) * 100, 0, 100);
+    function expireCombatEffects() {
+      for (const person of state.combatants) {
+        person.effects = person.effects.filter(effect => {
+          const expiry = effect.expiry;
+          if (!expiry) return true;
+          const target = state.combatants.find(candidate => candidate.id === expiry.target);
+          const tick = expiry.mode === 'round' ? state.turnClock.roundTick
+            : expiry.mode === 'start' ? target?.turnStarts : target?.turnEnds;
+          return (tick || 0) < expiry.at;
+        });
+      }
+    }
+
+    function configureCombatEffect(effect, change, find) {
+      const { mode, rounds, untilTarget, intensity, concentration, icon } = change;
+      if (!mode) return true;
+      const target = find(untilTarget);
+      if (mode === 'round' && !rounds) return false;
+      if ((mode === 'start' || mode === 'end') && !target) return false;
+      delete effect.expiry;
+      if (mode === 'round') effect.expiry = { mode, at: state.turnClock.roundTick + rounds };
+      if (mode === 'start' || mode === 'end') {
+        const tick = mode === 'start' ? target.turnStarts : target.turnEnds;
+        effect.expiry = { mode, target: target.id, at: (tick || 0) + 1 };
+      }
+      Object.assign(effect, { mode, intensity, concentration, icon, untilTarget });
+      return true;
+    }
+
+    const lifeNumber = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+    function combatLife({ hp, hpMax, tempHp }) {
+      const current = Number.isFinite(hp) ? Math.max(0, hp) : 0;
+      const max = Number.isFinite(hpMax) && hpMax > 0 ? hpMax : 0;
+      const temp = Number.isFinite(tempHp) ? Math.max(0, tempHp) : 0;
+      const percent = max ? clamp(current / max * 100, 0, 100) : 0;
+      return {
+        current, max, temp, percent,
+        tempPercent: max ? Math.min(temp / max * 100, 100 - percent) : 0,
+        overflow: max ? Math.max(0, temp - Math.max(0, max - current)) : 0,
+        tone: !max ? 'neutral' : percent > 50 ? 'high' : percent > 25 ? 'medium' : percent > 0 ? 'low' : 'zero',
+        label: max ? `${lifeNumber.format(current)} / ${lifeNumber.format(max)} PV` : 'PV máximo não informado',
+        tempLabel: `+${lifeNumber.format(temp)} PVt`,
+      };
+    }
+
+    let localLifePreview = null;
+    function lifeMeterMarkup(person, showEmpty = false) {
+      const preview = localLifePreview?.id === person.id ? localLifePreview : null;
+      const life = combatLife(preview || person);
+      if (!showEmpty && !life.max && !life.temp && !life.current) return '';
+      const aria = life.max ? ` role="meter" aria-label="Pontos de vida" aria-valuemax="${life.max}" aria-valuenow="${Math.min(life.current, life.max)}" aria-valuetext="${life.label}${life.temp ? `, ${life.temp} temporários` : ''}"` : '';
+      return `<div class="combat-life-meter" data-health="${life.tone}" style="--life-percent:${life.percent}%;--temp-percent:${life.tempPercent}%"${aria}>
+        <span class="combat-life-fill" aria-hidden="true"></span>
+        <span class="combat-life-temp-fill" aria-hidden="true"></span>
+        <span class="combat-life-value">${life.label}</span>
+      </div>${life.temp || preview ? `<div class="combat-life-detail">
+        ${life.temp ? `<span>${life.tempLabel}</span>` : ''}
+        ${life.overflow ? `<span>+${lifeNumber.format(life.overflow)} acima da barra</span>` : ''}
+        ${preview ? '<span class="combat-life-preview">Prévia local</span>' : ''}
+      </div>` : ''}`;
     }
 
     function currentHealth(person) {
@@ -1691,7 +1782,7 @@
     }
 
     function encounterData() {
-      return { combatants: state.combatants, activeId: state.activeId, round: state.round, turn: state.turn };
+      return { combatants: state.combatants, activeId: state.activeId, round: state.round, turn: state.turn, turnClock: state.turnClock };
     }
 
     function restoreEncounter(data) {
@@ -1705,6 +1796,7 @@
       const turn = Number(data.turn);
       const legacyTurn = (state.round - 1) * state.combatants.length + Math.max(0, activeIndex()) + 1;
       state.turn = state.combatants.length && Number.isSafeInteger(turn) && turn > 0 ? turn : legacyTurn;
+      state.turnClock = data.turnClock?.cycle ? data.turnClock : null;
     }
 
     function save() {
@@ -1740,6 +1832,18 @@
       if (!playerView) sortCombatants();
       if (state.combatants.length && !current()) state.activeId = state.combatants[0].id;
       if (!state.combatants.length) state.activeId = null;
+      if (!playerView) {
+        state.turnClock ??= { cycle: uid(), frontier: state.activeId ? state.turn : 0, roundFrontier: state.round, roundTick: 0 };
+        const stamp = JSON.stringify([state.activeId, state.round, state.turn]);
+        if (stamp !== state.turnClock.stamp) {
+          state.turnClock.stamp = stamp;
+          state.turnClock.cursor = uid();
+        }
+        if (!state.turnClock.frontier && current()) {
+          state.turnClock.frontier = state.turn;
+          current().turnStarts = 1;
+        }
+      }
 
       els.round.textContent = state.round;
       els.turnLabel.textContent = `Turno ${state.turn}`;
@@ -1797,9 +1901,26 @@
     }
 
     function goToTurn(index, turnChange, roundChange = 0) {
+      const previous = current();
+      const previousRound = state.round;
       state.turn = Math.max(1, state.turn + turnChange);
       state.round += roundChange;
       state.activeId = state.combatants[index].id;
+      const clock = state.turnClock;
+      if (turnChange > 0 && state.turn > clock.frontier) {
+        clock.frontier = state.turn;
+        const finished = clock.completedByRound ??= {};
+        if (previous) finished[previousRound] = [...new Set([...(finished[previousRound] || []), previous.id])];
+        for (const round of Object.keys(finished)) {
+          if (Number(round) < state.round - 12) delete finished[round];
+        }
+        clock.roundTick += Math.max(0, state.round - clock.roundFrontier);
+        clock.roundFrontier = Math.max(clock.roundFrontier, state.round);
+        if (previous) previous.turnEnds = (previous.turnEnds || 0) + 1;
+        const next = current();
+        next.turnStarts = (next.turnStarts || 0) + 1;
+        expireCombatEffects();
+      }
       render();
       animateTurnChange();
     }
@@ -1829,6 +1950,7 @@
       if (!state.combatants.length) {
         state.turn = 1;
         state.round = 1;
+        state.turnClock = null;
       }
       render();
       notify(`${person.name} saiu da iniciativa.`);
@@ -1871,6 +1993,7 @@
       return true;
     }
 
+    let playerConditionIcon = null;
     function renderTimeline() {
       const count = state.combatants.length;
       els.timelineProgress.hidden = !count;
@@ -1879,17 +2002,21 @@
         return;
       }
       const idx = activeIndex();
-      els.timelineProgressText.textContent = `${idx}/${count} concluídos`;
-      els.timelineTrack.style.setProperty('--finished-width', `${idx / count * 100}%`);
+      const completed = playerView ? state.completedTurns : null;
+      const done = completed ? state.combatants.filter(person => completed.includes(person.id)).length : idx;
+      els.timelineProgressText.textContent = `${done}/${count} concluídos`;
+      els.timelineTrack.style.setProperty('--finished-width', `${done / count * 100}%`);
       els.timelineTrack.style.setProperty('--current-width', `${100 / count}%`);
       els.timelineNextRound.hidden = count === 1 || idx !== count - 1;
       els.timelineNextRound.textContent = `Próxima rodada começa com ${state.combatants[0].name}.`;
       const rows = state.combatants.map((person, index) => {
         const health = currentHealth(person);
-        const phase = index === idx ? 'active' : index < idx ? 'finished' : index === idx + 1 ? 'up-next' : '';
+        const finished = completed ? completed.includes(person.id) : index < idx;
+        const nextIndex = playerView && count > 1 ? (idx + 1) % count : idx + 1;
+        const phase = index === idx ? 'active' : index === nextIndex ? 'up-next' : finished ? 'finished' : '';
         const phaseLabel = { active: 'Em turno', finished: 'Já agiu', 'up-next': 'A seguir' }[phase];
         return `
-          <article class="turn-item ${phase}" data-id="${esc(person.id)}" data-health="${health}">
+          <article class="turn-item ${phase}${playerView && finished ? ' player-turn-completed' : ''}" data-id="${esc(person.id)}" data-health="${health}">
             <span class="turn-position" aria-label="Posição ${index + 1}">${index + 1}</span>
             <div class="turn-token">${tokenMarkup(person)}</div>
             <div class="turn-info">
@@ -1897,9 +2024,9 @@
               <strong><button class="turn-name" type="button"${phase === 'active' ? ' aria-current="step"' : ''}>${esc(person.name)}</button></strong>
               <div class="turn-sub">
                 <span class="type-dot ${person.type}"></span>${typeLabels[person.type]}
-                ${person.hpMax ? `<span class="turn-hp">PV ${person.hp}/${person.hpMax}</span>` : ''}
                 ${!playerView && person.notes ? `<span>· ${esc(person.notes)}</span>` : ''}
               </div>
+              ${lifeMeterMarkup(person)}
             </div>
             <div class="initiative-box"><span>Inic.</span><b>${person.initiative}</b></div>
             <div class="turn-health-picker">
@@ -1907,7 +2034,10 @@
                 <summary class="health-badge" data-health="${health}" title="Alterar estado de ${esc(person.name)}">${healthModes[health] || 'Estado do alvo'}</summary>
                 <div class="condition-buttons health-status-buttons" role="group" aria-label="Estado de ${esc(person.name)}">${healthOptionsMarkup(person)}</div>
               </details>`}
-              ${person.effects.length ? `<div class="turn-effects">${person.effects.map(effect => effectChipMarkup(effect)).join('')}</div>` : ''}
+              ${person.effects.length ? (playerView && playerConditionIcon
+                ? `<div class="player-initiative-icons">${person.effects.map(effect =>
+                    `<span aria-label="${esc(effect.label)}" title="${esc(effect.label)}" style="--condition-color:${effect.color}">${playerConditionIcon(conditionKey(effect.label), effect.icon).icon}</span>`).join('')}</div>`
+                : `<div class="turn-effects">${person.effects.map(effect => effectChipMarkup(effect)).join('')}</div>`) : ''}
             </div>
             ${playerView ? '' : `<button class="mini-action" type="button" data-edit="${esc(person.id)}" title="Editar ${esc(person.name)}" aria-label="Editar ${esc(person.name)}">✎</button>`}
           </article>`;
@@ -1944,7 +2074,7 @@
       els.activeCard.dataset.health = health;
       els.activeVitals.dataset.health = health;
       if (playerView) {
-        els.activeVitals.innerHTML = (hpMax ? `<div class="hp-head"><span>Pontos de vida</span><strong>${hp}/${hpMax}</strong></div>${hpMeter(person)}` : '') + healthBadgeMarkup(health);
+        els.activeVitals.innerHTML = lifeMeterMarkup(person) + healthBadgeMarkup(health);
         return;
       }
       els.activeVitals.innerHTML = `
@@ -1956,13 +2086,8 @@
             <input class="hp-inline-input" type="number" min="1" value="${hpMax || ''}" data-active-hp="hpMax" placeholder="máx" aria-label="PV máximos">
           </div>
         </div>
-        ${hpMeter(person)}
-        <div class="hp-caption">${hpMax ? `${hp} de ${hpMax} PV disponíveis` : 'Defina o PV máximo para ativar a barra do alvo.'}</div>
+        ${lifeMeterMarkup(person, true)}
         ${healthBadgeMarkup(health)}`;
-    }
-
-    function hpMeter(person) {
-      return person.hpMax ? `<div class="hp-meter"><div class="hp-fill" style="width:${hpRatio(person)}%"></div></div>` : '';
     }
 
     function renderTargetPanel() {
@@ -1989,11 +2114,7 @@
           ${playerView ? '' : `<div class="condition-buttons health-status-buttons" role="group" aria-labelledby="targetHealthTitle">
             ${healthOptionsMarkup(person)}
           </div>`}
-          ${person.hpMax || person.hp ? `<div class="target-hp-value">
-            <strong>${person.hp}${person.hpMax ? `/${person.hpMax}` : ''}</strong>
-            <span>${person.hpMax ? `${Math.round(hpRatio(person))}% dos PV` : 'PV sem máximo'}</span>
-          </div>` : ''}
-          ${hpMeter(person)}
+          ${lifeMeterMarkup(person)}
         </section>
         <section class="target-card">
           <h3 id="targetConditionsTitle">Condições</h3>
@@ -2065,7 +2186,7 @@
       save();
     }
 
-    function addCombatant({ id = uid(), name, initiative, type, notes, hp, hpMax, token = '', effects = [], healthStatus }) {
+    function addCombatant({ id = uid(), name, initiative, type, notes, hp, hpMax, token = '', effects = [], healthStatus, armorClass }) {
       const createdAt = state.combatants.reduce((next, person) => Math.max(next, initiativeTieBreak(person) + 1), Date.now());
       state.combatants.push(normalizeCombatant({
         id,
@@ -2078,6 +2199,7 @@
         hpMax,
         effects,
         healthStatus,
+        armorClass,
         createdAt
       }));
       sortCombatants();
@@ -2092,13 +2214,15 @@
     }
 
     function applyRoomEdit(person, command, moderator) {
-      const fields = ['name', 'initiative', 'hp', 'hpMax', 'token', 'healthStatus'];
+      const fields = ['name', 'initiative', 'hp', 'hpMax', 'token', 'healthStatus', 'armorClass', 'tempHp'];
       if (moderator) fields.push('type', 'notes');
       for (const field of fields) {
         if (Object.hasOwn(command, field)) person[field] = command[field];
       }
       if (command.clearEffects) person.effects = [];
-      else if (command.effects) person.effects = Object.values(command.effects);
+      else if (command.effects) person.effects = Object.values(command.effects).map(effect => ({
+        ...person.effects.find(previous => conditionKey(previous.label) === conditionKey(effect.label)), ...effect,
+      }));
       Object.assign(person, normalizeCombatant(person));
       render();
     }
@@ -2420,11 +2544,37 @@
               snapshot: encounterData,
               health: currentHealth,
               report: notify,
-              apply(command, own, publicKey) {
+              apply(command, own, publicKey, changeCombatHp, setCombatCondition) {
                 const find = id => state.combatants.find(person => publicKey(person.id) === id);
                 if (own) {
                   const person = find(command.target);
                   if (person?.type !== 'player') return false;
+                  if (command.endTurn) {
+                    if (state.activeId !== person.id || state.turnClock.cursor !== command.endTurn) return false;
+                    moveTurn(1);
+                    return true;
+                  }
+                  if (command.hpDelta) {
+                    const result = changeCombatHp(person, command.hpDelta);
+                    if (!result) return false;
+                    applyRoomEdit(person, result, false);
+                    return result;
+                  }
+                  if (command.conditionChange) {
+                    const change = command.conditionChange;
+                    let effects = setCombatCondition(person.effects, change);
+                    if (!effects) return false;
+                    if (change.active && change.mode) {
+                      const index = effects.findIndex(effect => conditionKey(effect.label) === conditionKey(change.label.trim()));
+                      const next = { ...effects[index] };
+                      if (!configureCombatEffect(next, change, find)) return false;
+                      effects[index] = next;
+                      if (change.concentration) effects = effects.filter(effect => effect === next || !effect.concentration);
+                    }
+                    person.effects = normalizeEffects(effects);
+                    render();
+                    return true;
+                  }
                   applyRoomEdit(person, command, false);
                   return true;
                 }
@@ -2470,6 +2620,7 @@
                   id, name: entry.name, initiative: entry.total,
                   type: 'player', notes: '',
                   hp: profile?.hpMax, hpMax: profile?.hpMax, token: profile?.token,
+                  armorClass: profile?.armorClass,
                   healthStatus: profile?.hpMax ? 'auto' : undefined,
                 });
                 notify(`${entry.name} entrou na iniciativa.`);
@@ -2500,27 +2651,65 @@
       $('stageEmptyMessage').textContent = 'Os combatentes e turnos aparecem aqui assim que o mestre atualizar o encontro.';
       $('timelineHint').textContent = 'Selecione um combatente para consultar a ficha do alvo.';
       $('targetHint').textContent = 'Informações públicas do combatente selecionado.';
-      const follow = $('followPlayerTurn');
+      const drawer = $('playerTarget');
+      const closeTarget = $('closePlayerTarget');
+      const targetSelect = $('playerTargetSelect');
+      const workspace = document.querySelector('.workspace');
+      let closingTarget = null;
+      let myCombatantId = null;
       function updateSelection() {
-        follow.hidden = playerTargetId === null;
+        drawer.hidden = playerTargetId === null;
+        if (!drawer.hidden) {
+          const options = state.combatants.map(person => `<option value="${esc(person.id)}">${esc(person.name)}</option>`).join('');
+          if (targetSelect.innerHTML !== options) targetSelect.innerHTML = options;
+          targetSelect.value = playerTargetId;
+        }
         for (const row of els.timeline.querySelectorAll('.turn-item')) {
           const selected = row.dataset.id === playerTargetId;
           row.classList.toggle('selected', selected);
-          row.querySelector('.turn-name').setAttribute('aria-pressed', selected);
+          row.classList.toggle('player-own-row', row.dataset.id === myCombatantId);
+          const button = row.querySelector('.turn-name');
+          button.setAttribute('aria-pressed', selected);
+          button.setAttribute('aria-controls', drawer.id);
         }
       }
       els.timeline.addEventListener('click', event => {
         const row = event.target.closest('.turn-item');
         if (!row) return;
+        closingTarget = row.dataset.id;
+        const wasClosed = drawer.hidden;
         playerTargetId = row.dataset.id;
         updateSelection();
         renderTargetPanel();
+        if (wasClosed) closeTarget.focus();
       });
-      follow.addEventListener('click', () => {
+      function hideDrawer() {
         playerTargetId = null;
         updateSelection();
+        [...els.timeline.querySelectorAll('.turn-item')].find(row => row.dataset.id === closingTarget)
+          ?.querySelector('.turn-name').focus({ preventScroll: true });
+      }
+      closeTarget.addEventListener('click', hideDrawer);
+      targetSelect.addEventListener('change', () => {
+        playerTargetId = targetSelect.value;
+        closingTarget = playerTargetId;
+        updateSelection();
         renderTargetPanel();
-        els.timeline.querySelector('.turn-item.active .turn-name')?.focus({ preventScroll: true });
+      });
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !drawer.hidden && !document.querySelector('dialog[open]')) hideDrawer();
+      });
+      $('playerNavigation').addEventListener('click', event => {
+        const button = event.target.closest('[data-player-section]');
+        if (!button) return;
+        if (!drawer.hidden) hideDrawer();
+        workspace.dataset.playerSection = button.dataset.playerSection;
+        for (const option of $('playerNavigation').querySelectorAll('button')) {
+          if (option === button) option.setAttribute('aria-current', 'page');
+          else option.removeAttribute('aria-current');
+        }
+        button.focus({ preventScroll: true });
+        workspace.scrollIntoView({ block: 'start' });
       });
       function receiveCombat(encounter) {
         const turnChanged = state.activeId !== encounter.activeId || state.turn !== encounter.turn || state.round !== encounter.round;
@@ -2528,15 +2717,33 @@
         state.activeId = encounter.activeId;
         state.turn = encounter.turn;
         state.round = encounter.round;
+        state.completedTurns = encounter.completed;
         if (!state.combatants.some(person => person.id === playerTargetId)) playerTargetId = null;
         render();
         updateSelection();
         if (turnChanged) animateTurnChange();
       }
+      function receiveLifePreview(preview) {
+        if (JSON.stringify(preview) === JSON.stringify(localLifePreview)) return;
+        const changedIds = [localLifePreview?.id, preview?.id];
+        localLifePreview = preview;
+        renderTimeline();
+        updateSelection();
+        const active = current();
+        if (active && changedIds.includes(active.id)) renderActiveHealth(active);
+        if (changedIds.includes(playerTargetId || active?.id)) renderTargetPanel();
+      }
       render();
-      import('./room-player.mjs').then(({ initializePlayer }) => initializePlayer(receiveCombat, {
-        conditions, healthModes, typeLabels, imageOptimizer,
-      })).catch(() => {
+      Promise.all([import('./room-player.mjs'), import('./condition-display.mjs')]).then(([{ initializePlayer }, { conditionDisplay }]) => {
+        playerConditionIcon = conditionDisplay;
+        initializePlayer(receiveCombat, {
+        conditions, healthModes, typeLabels, imageOptimizer, combatLife,
+        }, receiveLifePreview, id => {
+          if (id === myCombatantId) return;
+          myCombatantId = id;
+          updateSelection();
+        });
+      }).catch(() => {
         $('playerRoomStatus').textContent = 'Não foi possível carregar a sala. Recarregue a página.';
       });
     }

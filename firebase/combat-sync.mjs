@@ -32,6 +32,8 @@ export function publishCombat(roomId, tracker, reportError, shareStaff) {
       if (stopped) return;
       const encounter = tracker.snapshot();
       const snapshot = projectCombat(encounter, tracker.health);
+      snapshot.revision = confirmed.revision;
+      if (Object.keys(combatChanges(confirmed, snapshot)).length) snapshot.revision = (confirmed.revision || 0) + 1;
       const staff = shareStaff() ? projectStaff(encounter) : {};
       const changes = {};
       for (const [path, value] of Object.entries(combatChanges(confirmed, snapshot))) {
